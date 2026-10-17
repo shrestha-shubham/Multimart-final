@@ -102,7 +102,7 @@ export function Header() {
       <div className="px-4 pb-3 md:hidden"><SearchBox /></div>
       {open && (
         <nav className="border-t border-border bg-background px-4 py-3 lg:hidden" aria-label="Mobile">
-          {[["/", "Home"], ["/shop", "Shop"], ["/stores", "Stores"], ["/cart", "Cart"]].map(([to, l]) => (
+          {([["/", "Home"], ["/shop", "Shop"], ["/stores", "Stores"], ["/cart", "Cart"]] as const).map(([to, l]) => (
             <Link key={to} to={to} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{l}</Link>
           ))}
           <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Categories</p>
