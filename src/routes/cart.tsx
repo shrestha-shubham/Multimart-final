@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { formatNPR, productById, storeById } from "@/data/catalog";
+import { formatNPR } from "@/data/catalog";
+import { useCartLines } from "@/lib/cart-lines";
 import { useApp } from "@/lib/store-context";
 
 export const Route = createFileRoute("/cart")({
@@ -14,13 +15,6 @@ export const Route = createFileRoute("/cart")({
   }),
   component: Cart,
 });
-
-export function useCartLines() {
-  const { cart } = useApp();
-  const lines = cart.flatMap((i) => { const p = productById(i.productId); return p ? [{ ...i, product: p, store: storeById(p.storeId)! }] : []; });
-  const subtotal = lines.reduce((s, l) => s + l.product.price * l.quantity, 0);
-  return { lines, subtotal };
-}
 
 function Cart() {
   const { setQty, remove } = useApp();
