@@ -42,8 +42,8 @@ function Seller() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const name = String(f.get("name")).trim(), price = Number(f.get("price")), stock = Number(f.get("stock"));
-    if (name.length < 3 || !(price > 0) || !(stock >= 0)) return toast.error("Enter a name, a price above 0 and a stock of 0 or more");
-    if (editing === "new") setItems((l) => [{ ...items[0], id: `new-${Date.now()}`, name, price, stock, comparePrice: undefined, createdAt: new Date().toISOString() }, ...l]);
+    if (name.length < 3 || !(price > 0) || !(stock >= 0)) { toast.error("Enter a name, a price above 0 and a stock of 0 or more"); return; }
+    if (editing === "new") setItems((l) => [{ ...(items[0] ?? productsByStore("demo-electronics")[0]!), storeId: store.id, id: `new-${Date.now()}`, name, price, stock, comparePrice: undefined, createdAt: new Date().toISOString() }, ...l]);
     else if (editing) setItems((l) => l.map((p) => (p.id === editing.id ? { ...p, name, price, stock } : p)));
     setEditing(null);
     toast.success("Saved locally — connect the product service to publish changes");

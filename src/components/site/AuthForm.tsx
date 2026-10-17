@@ -39,7 +39,8 @@ export function AuthForm({ mode, initialRole = "customer" }: { mode: "login" | "
     setBusy(true);
     await new Promise((res) => setTimeout(res, 400));
     // Demo session only — replace with real auth API call.
-    signIn({ name: data.name || data.email.split("@")[0], email: data.email, role, storeId: role === "seller" ? "demo-electronics" : undefined });
+    const email = data["email"] ?? "";
+    signIn({ name: data["name"] || email.split("@")[0] || "User", email, role, storeId: role === "seller" ? "demo-electronics" : undefined });
     setBusy(false);
     toast.success(mode === "login" ? "Welcome back" : "Account created");
     navigate({ to: role === "seller" ? "/seller" : "/account" });

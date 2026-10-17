@@ -27,10 +27,10 @@ export interface Product {
   storeId: string;
   category: CategorySlug;
   price: number;
-  comparePrice?: number;
+  comparePrice?: number | undefined;
   stock: number;
-  rating?: number;
-  reviews?: number;
+  rating?: number | undefined;
+  reviews?: number | undefined;
   images: string[];
   description: string;
   createdAt: string;
@@ -47,5 +47,5 @@ export interface SessionUser {
   name: string;
   email: string;
   role: Role;
-  storeId?: string;
+  storeId?: string | undefined;
 }

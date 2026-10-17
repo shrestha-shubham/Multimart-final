@@ -62,7 +62,7 @@ function Home() {
       <section className="mx-auto max-w-7xl px-4 pt-14">
         <SectionHead title="Featured Stores" sub="Independent sellers our customers love" link={{ to: "/stores", label: "View All Stores" }} />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[stores[0], stores[4], stores[9], stores[15]].map((s) => <StoreCard key={s.id} store={s} />)}
+          {[0, 4, 9, 15].map((i) => stores[i]!).map((s) => <StoreCard key={s.id} store={s} />)}
         </div>
       </section>
 

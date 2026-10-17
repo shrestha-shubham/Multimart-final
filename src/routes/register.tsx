@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AuthForm } from "@/components/site/AuthForm";
 
 export const Route = createFileRoute("/register")({
-  validateSearch: (s: Record<string, unknown>): { role?: "seller" | "customer" } => ({ role: s.role === "seller" ? "seller" : undefined }),
+  validateSearch: (s: Record<string, unknown>): { role?: "seller" | "customer" | undefined } => ({ role: s["role"] === "seller" ? "seller" : undefined }),
   head: () => ({
     meta: [
       { title: "Create an Account — MultiMart" },

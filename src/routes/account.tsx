@@ -19,10 +19,11 @@ export const Route = createFileRoute("/account")({
 });
 
 // Sample orders — replace with GET /orders
+const P = (i: number) => products[i]!;
 const orders = [
-  { id: "MM-10482", date: "2026-10-09", status: "Delivered", items: [{ p: products[0], q: 1 }, { p: products[18], q: 2 }] },
-  { id: "MM-10377", date: "2026-09-21", status: "Shipped", items: [{ p: products[27], q: 3 }] },
-  { id: "MM-10211", date: "2026-08-30", status: "Processing", items: [{ p: products[11], q: 1 }] },
+  { id: "MM-10482", date: "2026-10-09", status: "Delivered", items: [{ p: P(0), q: 1 }, { p: P(18), q: 2 }] },
+  { id: "MM-10377", date: "2026-09-21", status: "Shipped", items: [{ p: P(27), q: 3 }] },
+  { id: "MM-10211", date: "2026-08-30", status: "Processing", items: [{ p: P(11), q: 1 }] },
 ];
 
 const tabs = [
@@ -42,7 +43,7 @@ function Account() {
       {tab === "profile" && (
         <Card>
           <h2 className="font-semibold">Profile information</h2>
-          <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const name = String(f.get("name")).trim(); if (name.length < 2) return toast.error("Enter a valid name"); signIn({ ...user!, name }); toast.success("Profile updated"); }}>
+          <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const name = String(f.get("name")).trim(); if (name.length < 2) { toast.error("Enter a valid name"); return; } signIn({ ...user!, name }); toast.success("Profile updated"); }}>
             <div><label className="mb-1 block text-sm font-medium" htmlFor="name">Name</label><input id="name" name="name" defaultValue={user!.name} className={inp} /></div>
             <div><label className="mb-1 block text-sm font-medium" htmlFor="em">Email</label><input id="em" value={user!.email} disabled className={`${inp} opacity-60`} /></div>
             <div><label className="mb-1 block text-sm font-medium" htmlFor="ph">Phone</label><input id="ph" placeholder="98XXXXXXXX" className={inp} /></div>

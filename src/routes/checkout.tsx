@@ -87,11 +87,11 @@ function Checkout() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="province" className="mb-1 block text-sm font-medium">Province</label>
-                <select id="province" name="province" defaultValue="" className={`h-11 w-full rounded-lg border bg-card px-3 text-sm ${errors.province ? "border-destructive" : "border-input"}`}>
+                <select id="province" name="province" defaultValue="" className={`h-11 w-full rounded-lg border bg-card px-3 text-sm ${errors["province"] ? "border-destructive" : "border-input"}`}>
                   <option value="" disabled>Select province</option>
                   {PROVINCES.map((p) => <option key={p}>{p}</option>)}
                 </select>
-                {errors.province && <p className="mt-1 text-xs text-destructive">{errors.province}</p>}
+                {errors["province"] && <p className="mt-1 text-xs text-destructive">{errors["province"]}</p>}
               </div>
               {field("district", "District", { placeholder: "e.g. Kathmandu" })}
               {field("municipality", "Municipality / Rural municipality", { placeholder: "e.g. Kathmandu Metropolitan City" })}
