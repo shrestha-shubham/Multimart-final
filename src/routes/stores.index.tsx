@@ -10,6 +10,8 @@ export const Route = createFileRoute("/stores/")({
       { name: "description", content: "Browse 20 independent Nepali stores on MultiMart by name and category." },
       { property: "og:title", content: "Discover Local Stores — MultiMart" },
       { property: "og:description", content: "Independent stores from Kathmandu, Pokhara, Ilam and more." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Stores,

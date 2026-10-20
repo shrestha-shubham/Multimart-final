@@ -22,6 +22,8 @@ export const Route = createFileRoute("/shop")({
       { name: "description", content: "Browse every product on MultiMart. Filter by category, store and price in Nepalese Rupees." },
       { property: "og:title", content: "Shop All Products — MultiMart" },
       { property: "og:description", content: "Filter products from local Nepali stores by category, store and price." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Shop,

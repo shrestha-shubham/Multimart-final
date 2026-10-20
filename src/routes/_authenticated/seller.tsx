@@ -14,6 +14,8 @@ export const Route = createFileRoute("/_authenticated/seller")({
       { name: "description", content: "Manage your MultiMart store, products, stock and orders." },
       { property: "og:title", content: "Seller Dashboard — MultiMart" },
       { property: "og:description", content: "Your MultiMart seller workspace." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: () => <RequireRole role="seller"><Seller /></RequireRole>,
@@ -49,7 +51,7 @@ function Seller() {
     const template = items[0] ?? productsByStore(store.id)[0];
     if (editing === "new" && !template) { toast.error("Store product setup is not connected yet"); return; }
     if (editing === "new" && template) setItems((l) => [{ ...template, storeId: store.id, id: `new-${Date.now()}`, name, price, stock, comparePrice: undefined, createdAt: new Date().toISOString() }, ...l]);
-    else if (editing) setItems((l) => l.map((p) => (p.id === editing.id ? { ...p, name, price, stock } : p)));
+    else if (editing && editing !== "new") setItems((l) => l.map((p) => (p.id === editing.id ? { ...p, name, price, stock } : p)));
     setEditing(null);
     toast.success("Saved locally — connect the product service to publish changes");
   };

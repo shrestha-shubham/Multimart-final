@@ -17,6 +17,8 @@ export const Route = createFileRoute("/stores/$storeId")({
           { name: "description", content: loaderData.store.description },
           { property: "og:title", content: `${loaderData.store.name} on MultiMart` },
           { property: "og:description", content: loaderData.store.description },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
         ]
       : [{ title: "Store not found — MultiMart" }, { name: "robots", content: "noindex" }],
   }),

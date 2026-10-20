@@ -41,7 +41,7 @@ export function AuthForm({ mode, initialRole = "customer" }: { mode: "login" | "
       setErrors(errs); return;
     }
     setErrors({}); setFailure(""); setBusy(true);
-    const address = (data.email ?? "").trim(); setEmail(address);
+    const address = (data["email"] ?? "").trim(); setEmail(address);
     try {
       if (forgot) {
         const { error } = await supabase.auth.resetPasswordForEmail(address, { redirectTo: `${window.location.origin}/reset-password` });
@@ -49,11 +49,11 @@ export function AuthForm({ mode, initialRole = "customer" }: { mode: "login" | "
         setSent(true); return;
       }
       if (mode === "register") {
-        const { data: account, error } = await supabase.auth.signUp({ email: address, password: data.password ?? "", options: { emailRedirectTo: `${window.location.origin}/auth`, data: { name: data.name?.trim(), account_type: role } } });
+        const { data: account, error } = await supabase.auth.signUp({ email: address, password: data["password"] ?? "", options: { emailRedirectTo: `${window.location.origin}/auth`, data: { name: data["name"]?.trim(), account_type: role } } });
         if (error) throw error;
         if (!account.session) { setConfirmation(true); return; }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email: address, password: data.password ?? "" });
+        const { error } = await supabase.auth.signInWithPassword({ email: address, password: data["password"] ?? "" });
         if (error) throw error;
       }
       await refreshUser(); toast.success(mode === "login" ? "Welcome back" : "Account created");

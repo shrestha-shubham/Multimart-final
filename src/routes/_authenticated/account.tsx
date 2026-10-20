@@ -13,6 +13,8 @@ export const Route = createFileRoute("/_authenticated/account")({
       { name: "description", content: "View your profile, orders and delivery address on MultiMart." },
       { property: "og:title", content: "My Account — MultiMart" },
       { property: "og:description", content: "Your MultiMart customer dashboard." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: () => <RequireRole role="customer"><Account /></RequireRole>,

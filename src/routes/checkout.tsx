@@ -13,6 +13,8 @@ export const Route = createFileRoute("/checkout")({
       { name: "description", content: "Enter your contact and Nepal delivery address to place your MultiMart order." },
       { property: "og:title", content: "Checkout — MultiMart" },
       { property: "og:description", content: "Secure checkout for MultiMart orders." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Checkout,
