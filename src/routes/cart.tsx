@@ -11,6 +11,8 @@ export const Route = createFileRoute("/cart")({
       { name: "description", content: "Review items from multiple local stores before checkout." },
       { property: "og:title", content: "Your Cart — MultiMart" },
       { property: "og:description", content: "Review your MultiMart cart." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Cart,

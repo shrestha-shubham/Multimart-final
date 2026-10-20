@@ -26,13 +26,15 @@ export function DashboardShell({ title, tabs, active, onChange, children }: { ti
 }
 
 export function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
-  const { user } = useApp();
+  const { user, authLoading, authError } = useApp();
+  if (authLoading) return <p role="status" className="py-20 text-center text-muted-foreground">Loading your account…</p>;
+  if (authError) return <p role="alert" className="py-20 text-center text-destructive">{authError}</p>;
   if (!user || user.role !== role)
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
         <h1 className="font-display text-xl font-semibold">{role === "seller" ? "Seller access only" : "Please log in"}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{user ? `You're signed in as a ${user.role}. ` : ""}Log in with a {role} account to view this dashboard.</p>
-        <Link to="/login" className="mt-6 inline-flex h-11 items-center rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground">Log in</Link>
+        <Link to={user ? (user.role === "seller" ? "/seller" : "/account") : "/login"} className="mt-6 inline-flex h-11 items-center rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground">{user ? "Go to your dashboard" : "Log in"}</Link>
       </div>
     );
   return <>{children}</>;

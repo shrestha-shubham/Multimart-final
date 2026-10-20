@@ -22,8 +22,9 @@ export const Route = createFileRoute("/products/$productId")({
         { name: "description", content: p.description.slice(0, 155) },
         { property: "og:title", content: p.name },
         { property: "og:description", content: `${formatNPR(p.price)} from ${storeById(p.storeId)?.name}` },
-        { property: "og:image", content: p.images[0] },
-        { name: "twitter:image", content: p.images[0] },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+        ...(p.images[0]?.startsWith("https://") ? [{ property: "og:image", content: p.images[0] }, { name: "twitter:image", content: p.images[0] }] : []),
       ],
     };
   },

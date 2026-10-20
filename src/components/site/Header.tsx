@@ -1,6 +1,9 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, LogOut, Menu, Search, ShoppingCart, User, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { authErrorMessage } from "@/lib/account-auth";
+import { Button } from "@/components/ui/button";
 import { categories } from "@/data/catalog";
 import { useApp } from "@/lib/store-context";
 
@@ -43,6 +46,8 @@ export function Header() {
     return () => document.removeEventListener("click", h);
   }, []);
 
+  const logout = async () => { try { await signOut(); setMenuOpen(false); setOpen(false); } catch (error) { toast.error(authErrorMessage(error)); } };
+
   const navCls = "text-sm font-medium text-foreground/80 hover:text-foreground";
   const dash = user?.role === "seller" ? "/seller" : "/account";
 
@@ -84,7 +89,7 @@ export function Header() {
               {menuOpen && (
                 <div className="absolute right-0 top-12 w-48 rounded-xl border border-border bg-popover p-1.5 shadow-lg">
                   <Link to={dash} onClick={() => setMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm hover:bg-secondary">{user.role === "seller" ? "Seller dashboard" : "My account"}</Link>
-                  <button onClick={() => { signOut(); setMenuOpen(false); navigate({ to: "/" }); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-secondary"><LogOut className="h-4 w-4" />Sign out</button>
+                  <Button variant="ghost" onClick={logout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-secondary"><LogOut className="h-4 w-4" />Sign out</Button>
                 </div>
               )}
             </div>
@@ -115,7 +120,7 @@ export function Header() {
             {user ? (
               <>
                 <Link to={dash} onClick={() => setOpen(false)} className="flex-1 rounded-lg border border-border py-3 text-center text-sm">Dashboard</Link>
-                <button onClick={() => { signOut(); setOpen(false); }} className="flex-1 rounded-lg border border-border py-3 text-sm">Sign out</button>
+                <Button variant="outline" onClick={logout} className="flex-1 rounded-lg border border-border py-3 text-sm">Sign out</Button>
               </>
             ) : (
               <>

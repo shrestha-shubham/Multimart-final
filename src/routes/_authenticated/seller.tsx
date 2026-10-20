@@ -7,13 +7,15 @@ import { useApp } from "@/lib/store-context";
 import { formatNPR, productsByStore, storeById } from "@/data/catalog";
 import type { Product } from "@/data/types";
 
-export const Route = createFileRoute("/seller")({
+export const Route = createFileRoute("/_authenticated/seller")({
   head: () => ({
     meta: [
       { title: "Seller Dashboard — MultiMart" },
       { name: "description", content: "Manage your MultiMart store, products, stock and orders." },
       { property: "og:title", content: "Seller Dashboard — MultiMart" },
       { property: "og:description", content: "Your MultiMart seller workspace." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: () => <RequireRole role="seller"><Seller /></RequireRole>,
@@ -30,21 +32,26 @@ const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function Seller() {
   const { user } = useApp();
-  const store = storeById(user!.storeId ?? "demo-electronics")!;
+  const store = user?.storeId ? storeById(user.storeId) : undefined;
   const [tab, setTab] = useState("overview");
   // Only this seller's products are loaded.
-  const [items, setItems] = useState<Product[]>(() => productsByStore(store.id));
+  const [items, setItems] = useState<Product[]>(() => store ? productsByStore(store.id) : []);
   const [editing, setEditing] = useState<Product | "new" | null>(null);
   const inp = "h-10 w-full rounded-lg border border-input bg-card px-3 text-sm";
   const orders = items.slice(0, 4).map((p, i) => ({ id: `MM-20${410 + i}`, p, q: i + 1, status: i % 2 ? "Pending" : "Shipped" }));
+
+  if (!user) return null;
+  if (!store) return <DashboardShell title={`${user.name} · Seller`} tabs={tabs} active={tab} onChange={setTab}><h2 className="font-semibold">Your seller account is ready</h2><p className="mt-2 text-sm text-muted-foreground">No store is linked to your account yet.</p></DashboardShell>;
 
   const save = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const name = String(f.get("name")).trim(), price = Number(f.get("price")), stock = Number(f.get("stock"));
     if (name.length < 3 || !(price > 0) || !(stock >= 0)) { toast.error("Enter a name, a price above 0 and a stock of 0 or more"); return; }
-    if (editing === "new") setItems((l) => [{ ...(items[0] ?? productsByStore("demo-electronics")[0]!), storeId: store.id, id: `new-${Date.now()}`, name, price, stock, comparePrice: undefined, createdAt: new Date().toISOString() }, ...l]);
-    else if (editing) setItems((l) => l.map((p) => (p.id === editing.id ? { ...p, name, price, stock } : p)));
+    const template = items[0] ?? productsByStore(store.id)[0];
+    if (editing === "new" && !template) { toast.error("Store product setup is not connected yet"); return; }
+    if (editing === "new" && template) setItems((l) => [{ ...template, storeId: store.id, id: `new-${Date.now()}`, name, price, stock, comparePrice: undefined, createdAt: new Date().toISOString() }, ...l]);
+    else if (editing && editing !== "new") setItems((l) => l.map((p) => (p.id === editing.id ? { ...p, name, price, stock } : p)));
     setEditing(null);
     toast.success("Saved locally — connect the product service to publish changes");
   };

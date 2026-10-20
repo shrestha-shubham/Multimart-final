@@ -1,0 +1,33 @@
+import { supabase } from "@/integrations/supabase/client";
+import type { SessionUser } from "@/data/types";
+
+/** Always revalidate identity and read the immutable account type through RLS. */
+export async function getAccount(): Promise<SessionUser | null> {
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) {
+    if (error && error.name !== "AuthSessionMissingError" && error.status !== 401 && error.status !== 403) throw error;
+    return null;
+  }
+  const [profile, accountType] = await Promise.all([
+    supabase.from("profiles").select("name, phone").eq("id", data.user.id).single(),
+    supabase.from("user_roles").select("role").eq("user_id", data.user.id).single(),
+  ]);
+  if (profile.error) throw profile.error;
+  if (accountType.error) throw accountType.error;
+  return { id: data.user.id, email: data.user.email ?? "", name: profile.data.name, phone: profile.data.phone, role: accountType.data.role };
+}
+
+export async function saveProfile(id: string, name: string, phone: string) {
+  const { error } = await supabase.from("profiles").update({ name, phone }).eq("id", id);
+  if (error) throw error;
+}
+
+export function authErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : typeof error === "object" && error && "message" in error ? String(error.message) : "Something went wrong. Please try again.";
+  if (/invalid login credentials/i.test(message)) return "The email or password is incorrect.";
+  if (/email not confirmed/i.test(message)) return "Confirm your email before logging in. Check your inbox or resend the confirmation below.";
+  if (/rate limit|too many requests|security purposes/i.test(message)) return "Please wait a moment before trying again.";
+  if (/already registered/i.test(message)) return "This email already has an account. Please log in instead.";
+  if (/fetch|network/i.test(message)) return "Unable to connect. Check your internet connection and try again.";
+  return message;
+}

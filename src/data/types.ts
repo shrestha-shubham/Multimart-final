@@ -44,8 +44,10 @@ export interface CartItem {
 export type Role = "customer" | "seller";
 
 export interface SessionUser {
+  id: string;
   name: string;
   email: string;
   role: Role;
+  phone: string;
   storeId?: string | undefined;
 }

@@ -12,6 +12,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "Discover electronics, fashion, home, beauty, grocery and sports products from 20+ local Nepali stores in one marketplace." },
       { property: "og:title", content: "MultiMart — Shop Local Stores Across Nepal" },
       { property: "og:description", content: "Everything you need from local businesses, all in one marketplace." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Home,

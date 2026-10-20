@@ -6,20 +6,22 @@ import { Card, DashboardShell, RequireRole } from "@/components/site/DashboardSh
 import { useApp } from "@/lib/store-context";
 import { formatNPR, products, storeById } from "@/data/catalog";
 
-export const Route = createFileRoute("/account")({
+export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({
     meta: [
       { title: "My Account — MultiMart" },
       { name: "description", content: "View your profile, orders and delivery address on MultiMart." },
       { property: "og:title", content: "My Account — MultiMart" },
       { property: "og:description", content: "Your MultiMart customer dashboard." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: () => <RequireRole role="customer"><Account /></RequireRole>,
 });
 
 // Sample orders — replace with GET /orders
-const P = (i: number) => products[i]!;
+const P = (i: number) => { const p = products[i]; if (!p) throw new Error("Missing sample product"); return p; };
 const orders = [
   { id: "MM-10482", date: "2026-10-09", status: "Delivered", items: [{ p: P(0), q: 1 }, { p: P(18), q: 2 }] },
   { id: "MM-10377", date: "2026-09-21", status: "Shipped", items: [{ p: P(27), q: 3 }] },
@@ -34,19 +36,20 @@ const tabs = [
 ];
 
 function Account() {
-  const { user, signIn } = useApp();
+  const { user, updateProfile } = useApp();
   const [tab, setTab] = useState("profile");
   const [openOrder, setOpenOrder] = useState<string | null>(null);
   const inp = "h-11 w-full rounded-lg border border-input bg-card px-3 text-sm";
+  if (!user) return null;
   return (
-    <DashboardShell title={`Namaste, ${user!.name.split(" ")[0]}`} tabs={tabs} active={tab} onChange={setTab}>
+    <DashboardShell title={`Namaste, ${user.name.split(" ")[0]}`} tabs={tabs} active={tab} onChange={setTab}>
       {tab === "profile" && (
         <Card>
           <h2 className="font-semibold">Profile information</h2>
-          <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const name = String(f.get("name")).trim(); if (name.length < 2) { toast.error("Enter a valid name"); return; } signIn({ ...user!, name }); toast.success("Profile updated"); }}>
-            <div><label className="mb-1 block text-sm font-medium" htmlFor="name">Name</label><input id="name" name="name" defaultValue={user!.name} className={inp} /></div>
-            <div><label className="mb-1 block text-sm font-medium" htmlFor="em">Email</label><input id="em" value={user!.email} disabled className={`${inp} opacity-60`} /></div>
-            <div><label className="mb-1 block text-sm font-medium" htmlFor="ph">Phone</label><input id="ph" placeholder="98XXXXXXXX" className={inp} /></div>
+          <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const name = String(f.get("name")).trim(); if (name.length < 2) { toast.error("Enter a valid name"); return; } try { await updateProfile(name, String(f.get("phone") ?? "").trim()); toast.success("Profile updated"); } catch { toast.error("Unable to save your profile. Please try again."); } }}>
+            <div><label className="mb-1 block text-sm font-medium" htmlFor="name">Name</label><input id="name" name="name" defaultValue={user.name} className={inp} /></div>
+            <div><label className="mb-1 block text-sm font-medium" htmlFor="em">Email</label><input id="em" value={user.email} disabled className={`${inp} opacity-60`} /></div>
+            <div><label className="mb-1 block text-sm font-medium" htmlFor="ph">Phone</label><input id="ph" name="phone" defaultValue={user.phone} placeholder="98XXXXXXXX" className={inp} /></div>
             <div className="flex items-end"><button className="h-11 rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground">Save changes</button></div>
           </form>
         </Card>
