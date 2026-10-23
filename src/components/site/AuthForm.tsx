@@ -5,7 +5,7 @@ import { Eye, EyeOff, Mail, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import type { Role } from "@/data/types";
 import { useApp } from "@/lib/store-context";
-import { authErrorMessage, getAccount } from "@/lib/account-auth";
+import { authErrorMessage, getAccount, homeFor } from "@/lib/account-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,7 @@ export function AuthForm({ mode, initialRole = "customer" }: { mode: "login" | "
   const [sent, setSent] = useState(false);
   const { user, authLoading, refreshUser } = useApp();
   const navigate = useNavigate();
-  useEffect(() => { if (!authLoading && user) void navigate({ to: user.role === "seller" ? "/seller" : "/account", replace: true }); }, [user, authLoading, navigate]);
+  useEffect(() => { if (!authLoading && user) void navigate({ to: homeFor(user.role), replace: true }); }, [user, authLoading, navigate]);
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

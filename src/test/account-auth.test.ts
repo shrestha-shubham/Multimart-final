@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { getUser: mocks.getUser }, from: mocks.from } }));
-import { getAccount, saveProfile } from "@/lib/account-auth";
+import { getAccount, saveProfile, homeFor } from "@/lib/account-auth";
 
 describe("Saved user profiles and login identity", () => {
   beforeEach(() => { vi.resetAllMocks(); localStorage.clear(); });
@@ -24,5 +24,9 @@ describe("Saved user profiles and login identity", () => {
     await saveProfile("customer-1", "Sita Sharma", "9811111111");
     expect(update).toHaveBeenCalledWith({ name: "Sita Sharma", phone: "9811111111" });
     expect(eq).toHaveBeenCalledWith("id", "customer-1");
+  });
+  it("sends customers and sellers to their own home after sign-in", () => {
+    expect(homeFor("customer")).toBe("/account");
+    expect(homeFor("seller")).toBe("/seller");
   });
 });
