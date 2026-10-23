@@ -5,10 +5,9 @@ import { Eye, EyeOff, Mail, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import type { Role } from "@/data/types";
 import { useApp } from "@/lib/store-context";
-import { authErrorMessage } from "@/lib/account-auth";
+import { authErrorMessage, getAccount } from "@/lib/account-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
-import "@lovable.dev/cloud-auth-js/styles.css";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./Header";
 
@@ -55,6 +54,12 @@ export function AuthForm({ mode, initialRole = "customer" }: { mode: "login" | "
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: address, password: data["password"] ?? "" });
         if (error) throw error;
+        const account = await getAccount();
+        if (account && account.role !== role) {
+          await supabase.auth.signOut();
+          setFailure(`This email is registered as a ${account.role} account. Switch to "${account.role}" above to log in.`);
+          return;
+        }
       }
       await refreshUser(); toast.success(mode === "login" ? "Welcome back" : "Account created");
     } catch (error) { setFailure(authErrorMessage(error)); }
@@ -72,7 +77,7 @@ export function AuthForm({ mode, initialRole = "customer" }: { mode: "login" | "
     } catch (error) { setFailure(authErrorMessage(error)); } finally { setBusy(false); }
   };
 
-  const social = async (provider: "google" | "lovable") => {
+  const social = async (provider: "google") => {
     setBusy(true); setFailure("");
     try {
       const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: `${window.location.origin}/auth` });
@@ -98,8 +103,8 @@ export function AuthForm({ mode, initialRole = "customer" }: { mode: "login" | "
     <p className="mt-1 text-sm text-muted-foreground">{confirmation ? `We sent a confirmation link to ${email}. Confirm your email, then log in.` : sent ? `If an account exists for ${email}, you'll receive a password reset link.` : forgot ? "Enter the email linked to your account." : mode === "login" ? "Welcome back to MultiMart." : "Join as a shopper or open your own store."}</p>
     {failure && <p role="alert" className="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{failure}</p>}
     {confirmation || sent ? <div className="mt-5 space-y-3"><Mail className="h-8 w-8 text-primary" />{confirmation && <Button type="button" variant="outline" disabled={busy} onClick={resend} className="w-full">Resend confirmation</Button>}<Button asChild className="w-full"><Link to="/login">Back to log in</Link></Button></div> : <>
-      {mode === "register" && !forgot && <div className="mt-5 grid grid-cols-2 gap-1 rounded-lg bg-secondary p-1" role="radiogroup" aria-label="Account type">{(["customer", "seller"] as const).map(r => <Button variant="ghost" key={r} type="button" role="radio" aria-checked={role === r} disabled={busy} onClick={() => setRole(r)} className={`capitalize ${role === r ? "bg-card shadow-sm" : "text-muted-foreground"}`}>{r}</Button>)}</div>}
-      {!forgot && !(mode === "register" && role === "seller") && <div className="mt-5 space-y-3"><Button type="button" variant="outline" disabled={busy} onClick={() => social("google")} className="h-11 w-full">Continue with Google</Button><Button type="button" disabled={busy} onClick={() => social("lovable")} className="lovable-auth-button h-11 w-full">Continue with Lovable</Button></div>}
+      {!forgot && <div className="mt-5 grid grid-cols-2 gap-1 rounded-lg bg-secondary p-1" role="radiogroup" aria-label="Account type">{(["customer", "seller"] as const).map(r => <Button variant="ghost" key={r} type="button" role="radio" aria-checked={role === r} disabled={busy} onClick={() => { setRole(r); setFailure(""); }} className={`capitalize ${role === r ? "bg-card shadow-sm" : "text-muted-foreground"}`}>{r}</Button>)}</div>}
+      {!forgot && role === "customer" && <div className="mt-5 space-y-3"><Button type="button" variant="outline" disabled={busy} onClick={() => social("google")} className="h-11 w-full">Continue with Google</Button></div>}
       {!forgot && <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>}
       <form onSubmit={submit} noValidate className="mt-5 space-y-4">{mode === "register" && !forgot && input("name", "Full name", "text", "name")}{input("email", "Email", "email", "email")}{!forgot && input("password", "Password", "password", mode === "login" ? "current-password" : "new-password")}{mode === "register" && !forgot && input("confirm", "Confirm password", "password", "new-password")}
         {mode === "login" && !forgot && <div className="text-right"><Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={() => { setForgot(true); setFailure(""); setErrors({}); }}>Forgot password?</Button></div>}
