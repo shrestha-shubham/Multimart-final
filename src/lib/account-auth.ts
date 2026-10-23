@@ -1,5 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { SessionUser } from "@/data/types";
+import type { Role, SessionUser } from "@/data/types";
+
+/** Where each account type lands right after signing in. */
+export function homeFor(role: Role): "/seller" | "/account" {
+  return role === "seller" ? "/seller" : "/account";
+}
 
 /** Always revalidate identity and read the immutable account type through RLS. */
 export async function getAccount(): Promise<SessionUser | null> {
