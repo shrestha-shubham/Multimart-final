@@ -3,6 +3,7 @@ import { useState } from "react";
 import { MapPin, Package, Settings, User } from "lucide-react";
 import { toast } from "sonner";
 import { Card, DashboardShell, RequireRole } from "@/components/site/DashboardShell";
+import { requireRole } from "@/lib/route-guards";
 import { useApp } from "@/lib/store-context";
 import { formatNPR, products, storeById } from "@/data/catalog";
 

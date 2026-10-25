@@ -3,6 +3,7 @@ import { useState } from "react";
 import { BarChart3, Clock, LayoutDashboard, Package, ShoppingBag, Store as StoreIcon, Upload, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Card, DashboardShell, RequireRole } from "@/components/site/DashboardShell";
+import { requireRole } from "@/lib/route-guards";
 import { useApp } from "@/lib/store-context";
 import { formatNPR, productsByStore, storeById } from "@/data/catalog";
 import type { Product } from "@/data/types";
