@@ -30,3 +30,30 @@ describe("Saved user profiles and login identity", () => {
     expect(homeFor("seller")).toBe("/seller");
   });
 });
+
+describe("Role-based route guards", () => {
+  beforeEach(() => { vi.resetAllMocks(); });
+
+  const asRole = (role: "customer" | "seller") => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "u@example.com" } }, error: null });
+    mocks.from.mockReturnValue({ select: () => ({ eq: () => ({ single: async () => ({ data: { role }, error: null }) }) }) });
+  };
+
+  it("lets a seller open the seller dashboard", async () => {
+    asRole("seller");
+    await expect(requireRole("seller")).resolves.toBeUndefined();
+  });
+  it("redirects a customer away from the seller dashboard to their own home", async () => {
+    asRole("customer");
+    await expect(requireRole("seller")).rejects.toMatchObject({ to: "/account" });
+  });
+  it("redirects a seller away from the customer account page to their own home", async () => {
+    asRole("seller");
+    await expect(requireRole("customer")).rejects.toMatchObject({ to: "/seller" });
+  });
+  it("sends signed-out visitors to the sign-in page", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error: { name: "AuthSessionMissingError" } });
+    await expect(requireRole("customer")).rejects.toMatchObject({ to: "/auth" });
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
+});

@@ -8,6 +8,7 @@ import { useApp } from "@/lib/store-context";
 import { formatNPR, products, storeById } from "@/data/catalog";
 
 export const Route = createFileRoute("/_authenticated/account")({
+  beforeLoad: () => requireRole("customer"),
   head: () => ({
     meta: [
       { title: "My Account — MultiMart" },

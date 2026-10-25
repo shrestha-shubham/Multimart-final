@@ -9,6 +9,7 @@ import { formatNPR, productsByStore, storeById } from "@/data/catalog";
 import type { Product } from "@/data/types";
 
 export const Route = createFileRoute("/_authenticated/seller")({
+  beforeLoad: () => requireRole("seller"),
   head: () => ({
     meta: [
       { title: "Seller Dashboard — MultiMart" },
