@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { getUser: mocks.getUser }, from: mocks.from } }));
 import { getAccount, saveProfile, homeFor } from "@/lib/account-auth";
+import { requireRole } from "@/lib/route-guards";
 
 describe("Saved user profiles and login identity", () => {
   beforeEach(() => { vi.resetAllMocks(); localStorage.clear(); });
