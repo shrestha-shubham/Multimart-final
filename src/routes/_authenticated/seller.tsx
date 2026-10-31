@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { BarChart3, Clock, LayoutDashboard, Package, ShoppingBag, Store as StoreIcon, Upload, Wallet } from "lucide-react";
+import { BarChart3, Clock, LayoutDashboard, Package, Settings, ShoppingBag, Store as StoreIcon, Upload, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Card, DashboardShell, RequireRole } from "@/components/site/DashboardShell";
+import { AccountSettings } from "@/components/site/AccountSettings";
 import { requireRole } from "@/lib/route-guards";
 import { useApp } from "@/lib/store-context";
 import { formatNPR, productsByStore, storeById } from "@/data/catalog";
@@ -28,6 +29,7 @@ const tabs = [
   { id: "products", label: "Products", icon: Package },
   { id: "orders", label: "Orders", icon: ShoppingBag },
   { id: "store", label: "Store profile", icon: StoreIcon },
+  { id: "settings", label: "Account settings", icon: Settings },
 ];
 const sales = [42, 58, 35, 71, 64, 88, 76];
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -125,6 +127,7 @@ function Seller() {
           </ul>
         </Card>
       )}
+      {tab === "settings" && <AccountSettings />}
       {tab === "store" && (
         <Card>
           <h2 className="font-semibold">Store information</h2>
