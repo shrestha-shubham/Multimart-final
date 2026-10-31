@@ -60,6 +60,7 @@ export function Header() {
         <nav className="ml-auto hidden items-center gap-5 lg:flex" aria-label="Main">
           <Link to="/" className={navCls} activeProps={{ className: "text-primary" }} activeOptions={{ exact: true }}>Home</Link>
           <Link to="/shop" className={navCls}>Shop</Link>
+          <Link to="/assistant" className={navCls}>Ask AI</Link>
           <div className="relative" ref={catRef}>
             <button className={`${navCls} inline-flex items-center gap-1`} aria-expanded={catOpen} aria-haspopup="menu" onClick={() => setCatOpen((v) => !v)}>
               Categories <ChevronDown className="h-4 w-4" />
