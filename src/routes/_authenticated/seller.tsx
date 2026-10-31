@@ -45,7 +45,7 @@ function Seller() {
   const orders = items.slice(0, 4).map((p, i) => ({ id: `MM-20${410 + i}`, p, q: i + 1, status: i % 2 ? "Pending" : "Shipped" }));
 
   if (!user) return null;
-  if (!store) return <DashboardShell title={`${user.name} · Seller`} tabs={tabs} active={tab} onChange={setTab}><h2 className="font-semibold">Your seller account is ready</h2><p className="mt-2 text-sm text-muted-foreground">No store is linked to your account yet.</p></DashboardShell>;
+  if (!store) return <DashboardShell title={`${user.name} · Seller`} tabs={tabs} active={tab} onChange={setTab}>{tab === "settings" ? <AccountSettings /> : <><h2 className="font-semibold">Your seller account is ready</h2><p className="mt-2 text-sm text-muted-foreground">No store is linked to your account yet.</p></>}</DashboardShell>;
 
   const save = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
