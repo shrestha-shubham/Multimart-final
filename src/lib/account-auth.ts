@@ -27,6 +27,23 @@ export async function saveProfile(id: string, name: string, phone: string) {
   if (error) throw error;
 }
 
+/** Returns an error message, or null when the new password is acceptable. */
+export function validateNewPassword(current: string, next: string, confirm: string): string | null {
+  if (next.length < 8) return "New password must be at least 8 characters.";
+  if (!/[a-z]/i.test(next) || !/\d/.test(next)) return "New password must include a letter and a number.";
+  if (next === current) return "New password must be different from your current password.";
+  if (next !== confirm) return "New passwords don't match.";
+  return null;
+}
+
+/** Re-verifies the current password before setting a new one. */
+export async function changePassword(email: string, current: string, next: string) {
+  const check = await supabase.auth.signInWithPassword({ email, password: current });
+  if (check.error) throw check.error;
+  const { error } = await supabase.auth.updateUser({ password: next });
+  if (error) throw error;
+}
+
 export function authErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : typeof error === "object" && error && "message" in error ? String(error.message) : "Something went wrong. Please try again.";
   if (/invalid login credentials/i.test(message)) return "The email or password is incorrect.";

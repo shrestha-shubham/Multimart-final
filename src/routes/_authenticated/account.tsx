@@ -3,6 +3,7 @@ import { useState } from "react";
 import { MapPin, Package, Settings, User } from "lucide-react";
 import { toast } from "sonner";
 import { Card, DashboardShell, RequireRole } from "@/components/site/DashboardShell";
+import { AccountSettings } from "@/components/site/AccountSettings";
 import { requireRole } from "@/lib/route-guards";
 import { useApp } from "@/lib/store-context";
 import { formatNPR, products, storeById } from "@/data/catalog";
@@ -101,16 +102,7 @@ function Account() {
           </form>
         </Card>
       )}
-      {tab === "settings" && (
-        <Card>
-          <h2 className="font-semibold">Account settings</h2>
-          <div className="mt-4 space-y-3 text-sm">
-            {["Email me order updates", "SMS delivery notifications", "Promotions from stores I follow"].map((l, i) => (
-              <label key={l} className="flex items-center justify-between rounded-lg border border-border p-3">{l}<input type="checkbox" defaultChecked={i < 2} className="h-4 w-4 accent-[var(--primary)]" /></label>
-            ))}
-          </div>
-        </Card>
-      )}
+      {tab === "settings" && <AccountSettings />}
     </DashboardShell>
   );
 }
