@@ -13,6 +13,17 @@ const schema = z.object({
 });
 
 export type Recommendation = { summary: string; picks: { id: string; reason: string }[]; error?: string };
+export type Turn = { need: string; summary: string; ids: string[] };
+
+/** Keeps the last 6 earlier turns, trimmed, so follow-ups stay small and safe. */
+export function cleanHistory(history: unknown): Turn[] {
+  if (!Array.isArray(history)) return [];
+  return history.slice(-6).map((t) => ({
+    need: String(t?.need ?? "").trim().slice(0, 500),
+    summary: String(t?.summary ?? "").slice(0, 500),
+    ids: Array.isArray(t?.ids) ? t.ids.map(String).slice(0, 6) : [],
+  })).filter((t) => t.need.length > 0);
+}
 
 /** Keeps only real, in-stock catalog products, without duplicates, max 6. */
 export function cleanPicks(picks: { id: string; reason: string }[]) {
@@ -27,10 +38,10 @@ export function cleanPicks(picks: { id: string; reason: string }[]) {
 
 export const recommendProducts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { need: string }) => {
+  .inputValidator((input: { need: string; history?: Turn[] }) => {
     const need = String(input?.need ?? "").trim();
     if (need.length < 3 || need.length > 500) throw new Error("Describe what you need in 3–500 characters.");
-    return { need };
+    return { need, history: cleanHistory(input?.history) };
   })
   .handler(async ({ data }): Promise<Recommendation> => {
     const apiKey = process.env["LOVABLE_API_KEY"];
@@ -58,8 +69,11 @@ export const recommendProducts = createServerFn({ method: "POST" })
       const result = streamText({
         model: provider.responses(MODEL),
         maxRetries: 0,
-        system: "You are MultiMart's shopping assistant for a Nepalese multi-vendor marketplace. Recommend only products from the catalog below, using their exact ids. Respect budgets (prices are NPR). If nothing fits, return no picks and say so kindly.\nCatalog (id | name | category | price | store | description):\n" + catalog,
-        messages: [{ role: "user", content: data.need }],
+        system: "You are MultiMart's shopping assistant for a Nepalese multi-vendor marketplace. Recommend only products from the catalog below, using their exact ids. Respect budgets (prices are NPR). The customer may refine earlier requests (e.g. lower budget, different category, a preferred store): treat follow-ups as changes to the earlier need, keep earlier constraints unless replaced, and honor store and category preferences strictly. If nothing fits, return no picks and say so kindly.\nCatalog (id | name | category | price | store | description):\n" + catalog,
+        messages: data.history.flatMap((t) => [
+          { role: "user" as const, content: t.need },
+          { role: "assistant" as const, content: `${t.summary}\nPicked ids: ${t.ids.join(", ") || "none"}` },
+        ]).concat([{ role: "user" as const, content: data.need }]),
         output: Output.object({ schema }),
         providerOptions: { openai: { forceReasoning: true, reasoningEffort: "low", reasoningSummary: "auto", store: false, include: ["reasoning.encrypted_content"] } },
       });
