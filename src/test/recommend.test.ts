@@ -18,3 +18,12 @@ describe("AI recommendation picks", () => {
     expect(new Set(r.map((p) => p.id)).size).toBe(6);
   });
 });
+
+import { cleanHistory } from "@/lib/recommend.functions";
+describe("follow-up history", () => {
+  it("keeps only the last 6 turns", () => {
+    const h = Array.from({ length: 9 }, (_, i) => ({ need: `n${i}`, summary: "", ids: [] }));
+    expect(cleanHistory(h).map((t) => t.need)).toEqual(["n3", "n4", "n5", "n6", "n7", "n8"]);
+  });
+  it("ignores non-array input", () => expect(cleanHistory("x")).toEqual([]));
+});
