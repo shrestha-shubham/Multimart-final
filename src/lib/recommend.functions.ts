@@ -60,10 +60,10 @@ export const recommendProducts = createServerFn({ method: "POST" })
         maxRetries: 0,
         system: "You are MultiMart's shopping assistant for a Nepalese multi-vendor marketplace. Recommend only products from the catalog below, using their exact ids. Respect budgets (prices are NPR). If nothing fits, return no picks and say so kindly.\nCatalog (id | name | category | price | store | description):\n" + catalog,
         messages: [{ role: "user", content: data.need }],
-        experimental_output: Output.object({ schema }),
+        output: Output.object({ schema }),
         providerOptions: { openai: { forceReasoning: true, reasoningEffort: "low", reasoningSummary: "auto", store: false, include: ["reasoning.encrypted_content"] } },
       });
-      const out = await result.experimental_output;
+      const out = await result.output;
       return { summary: out.summary, picks: cleanPicks(out.picks) };
     } catch (err) {
       const status = (err as { statusCode?: number })?.statusCode;
