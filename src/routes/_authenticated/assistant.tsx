@@ -1,11 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Check, ShoppingCart, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import { RequireRole } from "@/components/site/DashboardShell";
 import { requireRole } from "@/lib/route-guards";
 import { recommendProducts, type Recommendation } from "@/lib/recommend.functions";
 import { formatNPR, productById, storeById, stores } from "@/data/catalog";
+import { useApp } from "@/lib/store-context";
 
 export const Route = createFileRoute("/_authenticated/assistant")({
   beforeLoad: () => requireRole("customer"),
@@ -29,6 +31,7 @@ type Entry = { need: string; res: Recommendation };
 
 function Assistant() {
   const recommend = useServerFn(recommendProducts);
+  const { add, cart } = useApp();
   const [need, setNeed] = useState("");
   const [store, setStore] = useState("");
   const [loading, setLoading] = useState(false);
@@ -65,7 +68,7 @@ function Assistant() {
                 {e.res.picks.map(({ id, reason }) => {
                   const p = productById(id); if (!p) return null;
                   return (
-                    <li key={id} className="overflow-hidden rounded-xl border border-border bg-card">
+                    <li key={id} className="flex flex-col overflow-hidden rounded-xl border border-border bg-card">
                       <Link to="/products/$productId" params={{ productId: id }} className="block">
                         <img src={p.images[0]} alt={p.name} className="aspect-[4/3] w-full object-cover" loading="lazy" />
                         <div className="p-4">
@@ -75,6 +78,9 @@ function Assistant() {
                           <p className="mt-2 text-sm text-muted-foreground">{reason}</p>
                         </div>
                       </Link>
+                      <div className="mt-auto p-4 pt-0">
+                        <AddToCartButton productId={id} name={p.name} inCart={cart.find((c) => c.productId === id)?.quantity ?? 0} onAdd={() => add(id)} />
+                      </div>
                     </li>
                   );
                 })}
