@@ -14,6 +14,116 @@ export type Database = {
   }
   public: {
     Tables: {
+      order_items: {
+        Row: {
+          id: string
+          image: string
+          name: string
+          order_id: string
+          product_id: string
+          quantity: number
+          store_id: string
+          unit_price: number
+        }
+        Insert: {
+          id?: string
+          image?: string
+          name: string
+          order_id: string
+          product_id: string
+          quantity: number
+          store_id: string
+          unit_price: number
+        }
+        Update: {
+          id?: string
+          image?: string
+          name?: string
+          order_id?: string
+          product_id?: string
+          quantity?: number
+          store_id?: string
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          created_at: string
+          delivery_fee: number
+          district: string
+          email: string
+          full_name: string
+          id: string
+          landmark: string | null
+          municipality: string
+          order_number: string
+          payment_method: string
+          payment_ref: string | null
+          payment_status: string
+          phone: string
+          province: string
+          status: string
+          street: string
+          subtotal: number
+          total: number
+          user_id: string
+          ward: number
+        }
+        Insert: {
+          created_at?: string
+          delivery_fee: number
+          district: string
+          email: string
+          full_name: string
+          id?: string
+          landmark?: string | null
+          municipality: string
+          order_number: string
+          payment_method: string
+          payment_ref?: string | null
+          payment_status?: string
+          phone: string
+          province: string
+          status?: string
+          street: string
+          subtotal: number
+          total: number
+          user_id: string
+          ward: number
+        }
+        Update: {
+          created_at?: string
+          delivery_fee?: number
+          district?: string
+          email?: string
+          full_name?: string
+          id?: string
+          landmark?: string | null
+          municipality?: string
+          order_number?: string
+          payment_method?: string
+          payment_ref?: string | null
+          payment_status?: string
+          phone?: string
+          province?: string
+          status?: string
+          street?: string
+          subtotal?: number
+          total?: number
+          user_id?: string
+          ward?: number
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           id: string
