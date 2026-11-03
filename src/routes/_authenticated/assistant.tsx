@@ -120,3 +120,25 @@ function Assistant() {
     </div>
   );
 }
+
+function AddToCartButton({ productId, name, inCart, onAdd }: { productId: string; name: string; inCart: number; onAdd: () => { ok: boolean; message: string } }) {
+  const click = () => {
+    const r = onAdd();
+    r.ok ? toast.success(r.message, { description: name }) : toast.error(r.message);
+  };
+  return (
+    <button
+      type="button"
+      onClick={click}
+      aria-label={`Add ${name} to cart`}
+      className={
+        inCart
+          ? "inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-primary bg-primary/10 px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary/20"
+          : "inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/85"
+      }
+    >
+      {inCart ? <Check className="h-4 w-4" /> : <ShoppingCart className="h-4 w-4" />}
+      {inCart ? `In cart (${inCart})` : "Add to Cart"}
+    </button>
+  );
+}
