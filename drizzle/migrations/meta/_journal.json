@@ -8,6 +8,13 @@
       "when": 1792478280092,
       "tag": "0000_create_account_profiles_and_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793721215814,
+      "tag": "0001_create_orders",
+      "breakpoints": true
     }
   ]
 }
