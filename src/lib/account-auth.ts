@@ -13,13 +13,14 @@ export async function getAccount(): Promise<SessionUser | null> {
     if (error && error.name !== "AuthSessionMissingError" && error.status !== 401 && error.status !== 403) throw error;
     return null;
   }
-  const [profile, accountType] = await Promise.all([
+  const [profile, accountType, owner] = await Promise.all([
     supabase.from("profiles").select("name, phone").eq("id", data.user.id).single(),
     supabase.from("user_roles").select("role").eq("user_id", data.user.id).single(),
+    supabase.from("store_owners").select("store_id").eq("user_id", data.user.id).maybeSingle(),
   ]);
   if (profile.error) throw profile.error;
   if (accountType.error) throw accountType.error;
-  return { id: data.user.id, email: data.user.email ?? "", name: profile.data.name, phone: profile.data.phone, role: accountType.data.role };
+  return { id: data.user.id, email: data.user.email ?? "", name: profile.data.name, phone: profile.data.phone, role: accountType.data.role, storeId: owner.data?.store_id ?? undefined };
 }
 
 export async function saveProfile(id: string, name: string, phone: string) {

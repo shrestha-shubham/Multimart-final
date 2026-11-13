@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       order_items: {
         Row: {
+          fulfillment_status: string
           id: string
           image: string
           name: string
@@ -24,8 +25,10 @@ export type Database = {
           quantity: number
           store_id: string
           unit_price: number
+          updated_at: string
         }
         Insert: {
+          fulfillment_status?: string
           id?: string
           image?: string
           name: string
@@ -34,8 +37,10 @@ export type Database = {
           quantity: number
           store_id: string
           unit_price: number
+          updated_at?: string
         }
         Update: {
+          fulfillment_status?: string
           id?: string
           image?: string
           name?: string
@@ -44,6 +49,7 @@ export type Database = {
           quantity?: number
           store_id?: string
           unit_price?: number
+          updated_at?: string
         }
         Relationships: [
           {
@@ -139,6 +145,24 @@ export type Database = {
           id?: string
           name?: string
           phone?: string
+        }
+        Relationships: []
+      }
+      store_owners: {
+        Row: {
+          created_at: string
+          store_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          store_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          store_id?: string
+          user_id?: string
         }
         Relationships: []
       }
