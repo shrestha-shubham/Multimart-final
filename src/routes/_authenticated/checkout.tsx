@@ -80,7 +80,7 @@ function Checkout() {
       }
       if ("redirectUrl" in res && res.redirectUrl) { window.location.href = res.redirectUrl; return; }
       if ("paymentError" in res && res.paymentError) toast.error(res.paymentError);
-      await navigate({ to: "/orders/$orderId", params: { orderId: res.orderId } });
+      await navigate({ to: "/orders/$orderId", params: { orderId: res.orderId }, search: { payment: undefined, pidx: undefined } });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't place your order.");
       setBusy(false);
