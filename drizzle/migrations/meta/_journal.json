@@ -15,6 +15,13 @@
       "when": 1793721215814,
       "tag": "0001_create_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794561416113,
+      "tag": "0002_seller_fulfillment",
+      "breakpoints": true
     }
   ]
 }
