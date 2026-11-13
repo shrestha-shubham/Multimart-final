@@ -3,6 +3,7 @@ import { useState } from "react";
 import { BarChart3, Clock, LayoutDashboard, Package, Settings, ShoppingBag, Store as StoreIcon, Upload, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Card, DashboardShell, RequireRole } from "@/components/site/DashboardShell";
+import { SellerOrders, useStoreOrders } from "@/components/site/SellerOrders";
 import { AccountSettings } from "@/components/site/AccountSettings";
 import { requireRole } from "@/lib/route-guards";
 import { useApp } from "@/lib/store-context";
@@ -38,11 +39,12 @@ function Seller() {
   const { user } = useApp();
   const store = user?.storeId ? storeById(user.storeId) : undefined;
   const [tab, setTab] = useState("overview");
+  const live = useStoreOrders();
+  const so = store ? (live.data?.orders ?? []) : [];
   // Only this seller's products are loaded.
   const [items, setItems] = useState<Product[]>(() => store ? productsByStore(store.id) : []);
   const [editing, setEditing] = useState<Product | "new" | null>(null);
   const inp = "h-10 w-full rounded-lg border border-input bg-card px-3 text-sm";
-  const orders = items.slice(0, 4).map((p, i) => ({ id: `MM-20${410 + i}`, p, q: i + 1, status: i % 2 ? "Pending" : "Shipped" }));
 
   if (!user) return null;
   if (!store) return <DashboardShell title={`${user.name} · Seller`} tabs={tabs} active={tab} onChange={setTab}>{tab === "settings" ? <AccountSettings /> : <><h2 className="font-semibold">Your seller account is ready</h2><p className="mt-2 text-sm text-muted-foreground">No store is linked to your account yet.</p></>}</DashboardShell>;
@@ -65,7 +67,7 @@ function Seller() {
       {tab === "overview" && (
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {[[Package, "Total products", items.length], [ShoppingBag, "Orders", 128], [Wallet, "Sales (30d)", formatNPR(412800)], [Clock, "Pending orders", 6]].map(([I, l, v]) => {
+            {[[Package, "Total products", items.length], [ShoppingBag, "Orders", so.length], [Wallet, "Sales", formatNPR(so.filter((o) => o.status !== "cancelled").reduce((t, o) => t + o.total, 0))], [Clock, "Pending orders", so.filter((o) => o.status === "pending" || o.status === "processing").length]].map(([I, l, v]) => {
               const Icon = I as typeof Package;
               return <Card key={l as string}><Icon className="h-5 w-5 text-accent" /><p className="mt-3 text-sm text-muted-foreground">{l as string}</p><p className="text-xl font-semibold">{v as string}</p></Card>;
             })}
@@ -113,20 +115,7 @@ function Seller() {
           </div>
         </Card>
       )}
-      {tab === "orders" && (
-        <Card>
-          <h2 className="font-semibold">Orders for {store.name}</h2>
-          <ul className="mt-4 divide-y divide-border text-sm">
-            {orders.map((o) => (
-              <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                <span className="font-medium">{o.id}</span><span className="flex-1">{o.p.name} ×{o.q}</span>
-                <span>{formatNPR(o.p.price * o.q)}</span>
-                <select defaultValue={o.status} className="h-9 rounded-lg border border-input bg-card px-2"><option>Pending</option><option>Shipped</option><option>Delivered</option></select>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      {tab === "orders" && <SellerOrders storeName={store.name} />}
       {tab === "settings" && <AccountSettings />}
       {tab === "store" && (
         <Card>
