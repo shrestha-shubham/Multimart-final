@@ -3,6 +3,9 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canMoveTo, FULFILLMENT, type Fulfillment } from "@/lib/fulfillment";
 
+export interface StoreOrderItem { id: string; productId: string; name: string; image: string; unitPrice: number; quantity: number; status: Fulfillment }
+export interface StoreOrder { orderId: string; orderNumber: string; createdAt: string; paymentMethod: string; paymentStatus: string; customer: string; phone: string; address: string; items: StoreOrderItem[]; total: number; status: Fulfillment }
+
 async function ownedStore(supabase: any, userId: string) {
   const { data: role } = await supabase.from("user_roles").select("role").eq("user_id", userId).single();
   if (role?.role !== "seller") throw new Error("Only seller accounts can manage orders.");
@@ -32,9 +35,9 @@ export const listStoreOrders = createServerFn({ method: "POST" })
       });
       map.get(r.order_id).items.push({ id: r.id, productId: r.product_id, name: r.name, image: r.image, unitPrice: r.unit_price, quantity: r.quantity, status: r.fulfillment_status });
     }
-    const orders = [...map.values()].map((o) => ({ ...o, total: o.items.reduce((s: number, i: any) => s + i.unitPrice * i.quantity, 0), status: o.items[0].status as Fulfillment }));
+    const orders: StoreOrder[] = [...map.values()].map((o) => ({ ...o, total: o.items.reduce((s: number, i: any) => s + i.unitPrice * i.quantity, 0), status: o.items[0].status as Fulfillment }));
     orders.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    return { storeId, orders };
+    return { storeId, orders } as { storeId: string; orders: StoreOrder[] };
   });
 
 /** Updates this store's lines of one order; other stores' lines are untouched. */
