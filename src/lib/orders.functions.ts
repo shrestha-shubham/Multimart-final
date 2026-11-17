@@ -55,6 +55,9 @@ export const placeOrder = createServerFn({ method: "POST" })
     })));
     if (itemErr) { console.error(itemErr); await supabaseAdmin.from("orders").delete().eq("id", order.id); throw new Error("We couldn't place your order. Please try again."); }
 
+    const { notifyStoreOwners } = await import("@/lib/notify.server");
+    await notifyStoreOwners(supabaseAdmin, order.id, "new_order");
+
     const returnUrl = `${origin}/orders/${order.id}`;
     if (data.method === "esewa") {
       const e = esewa();
@@ -107,6 +110,7 @@ export const verifyPayment = createServerFn({ method: "POST" })
     } else return { status: order.payment_status };
     if (!paid) return { status: "pending" };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("orders").update({ payment_status: "paid", payment_ref: ref }).eq("id", order.id).eq("payment_status", "pending");
+    const { data: updated } = await supabaseAdmin.from("orders").update({ payment_status: "paid", payment_ref: ref }).eq("id", order.id).eq("payment_status", "pending").select("id");
+    if (updated?.length) { const { notifyStoreOwners } = await import("@/lib/notify.server"); await notifyStoreOwners(supabaseAdmin, order.id, "payment_paid"); }
     return { status: "paid" };
   });

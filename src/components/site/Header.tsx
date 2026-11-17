@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { authErrorMessage } from "@/lib/account-auth";
 import { Button } from "@/components/ui/button";
 import { categories } from "@/data/catalog";
+import { NotificationBell } from "@/components/site/NotificationBell";
 import { useApp } from "@/lib/store-context";
 
 export function Logo() {
@@ -78,6 +79,7 @@ export function Header() {
           <Link to="/stores" className={navCls}>Stores</Link>
         </nav>
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
+          {user?.role === "seller" && <NotificationBell userId={user.id} />}
           <Link to="/cart" className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg hover:bg-secondary" aria-label={`Cart, ${cartCount} items`}>
             <ShoppingCart className="h-5 w-5" />
             {cartCount > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-foreground">{cartCount}</span>}
