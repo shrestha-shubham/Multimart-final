@@ -13,3 +13,4 @@
 - Store immutable customer/seller account types in user_roles, separate from editable profiles; signup accepts only these public registration types and never grants catalog-store ownership.
 - Keep account and seller routes under the client-only _authenticated layout; public auth and reset routes stay outside it to support email and OAuth returns.
 - Orders are created only by server functions that re-price carts from the catalog and write with the admin client; customers get read-only RLS access, and online payments are marked paid only after server-side eSewa/Khalti verification — browser totals and return params are never trusted.
+- Store ownership lives in admin-assigned store_owners rows (sellers cannot self-claim); seller order reads and fulfillment updates go through server functions that verify ownership, then touch only that store's order lines.
