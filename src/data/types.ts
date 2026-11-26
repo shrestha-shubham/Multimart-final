@@ -50,4 +50,6 @@ export interface SessionUser {
   role: Role;
   phone: string;
   storeId?: string | undefined;
+  /** True only when a row exists in the protected admin_users table for this account. */
+  isAdmin: boolean;
 }

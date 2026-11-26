@@ -5,12 +5,40 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { getUser: 
 import { getAccount, saveProfile, homeFor } from "@/lib/account-auth";
 import { requireRole } from "@/lib/route-guards";
 
+/** Serves one row per table: a missing key means "no row", "error" makes the read fail. */
+const serveTables = (rows: Record<string, unknown>) =>
+  mocks.from.mockImplementation((table: string) => {
+    const row = rows[table];
+    const failed = row === "error";
+    return {
+      select: () => ({
+        eq: () => ({
+          single: async () => (row && !failed ? { data: row, error: null } : { data: null, error: { message: "no rows" } }),
+          maybeSingle: async () => (failed ? { data: null, error: { message: "read blocked" } } : { data: row ?? null, error: null }),
+        }),
+      }),
+    };
+  });
+
+const signedIn = (id: string, email: string) =>
+  mocks.getUser.mockResolvedValue({ data: { user: { id, email, user_metadata: { account_type: "seller" } } }, error: null });
+
 describe("Saved user profiles and login identity", () => {
   beforeEach(() => { vi.resetAllMocks(); localStorage.clear(); });
   it("loads saved names and customer account types from authenticated records", async () => {
-    mocks.getUser.mockResolvedValue({ data: { user: { id: "customer-1", email: "customer@example.com", user_metadata: { account_type: "seller" } } }, error: null });
-    mocks.from.mockImplementation(table => ({ select: () => ({ eq: () => ({ single: async () => ({ data: table === "profiles" ? { name: "Sita", phone: "9800000000" } : { role: "customer" }, error: null }) }) }) }));
-    expect(await getAccount()).toEqual({ id: "customer-1", email: "customer@example.com", name: "Sita", phone: "9800000000", role: "customer" });
+    signedIn("customer-1", "customer@example.com");
+    serveTables({ profiles: { name: "Sita", phone: "9800000000" }, user_roles: { role: "customer" } });
+    expect(await getAccount()).toEqual({ id: "customer-1", email: "customer@example.com", name: "Sita", phone: "9800000000", role: "customer", isAdmin: false });
+  });
+  it("reports admin status only when the protected admin table holds a row for the account", async () => {
+    signedIn("admin-1", "admin@example.com");
+    serveTables({ profiles: { name: "Sita", phone: "9800000000" }, user_roles: { role: "customer" }, admin_users: { user_id: "admin-1" } });
+    expect(await getAccount()).toMatchObject({ isAdmin: true });
+  });
+  it("treats a blocked admin read as not an admin", async () => {
+    signedIn("customer-1", "customer@example.com");
+    serveTables({ profiles: { name: "Sita", phone: "9800000000" }, user_roles: { role: "customer" }, admin_users: "error" });
+    expect(await getAccount()).toMatchObject({ isAdmin: false });
   });
   it("does not accept a demo browser session as a real login", async () => {
     localStorage.setItem("mm_user", JSON.stringify({ role: "seller", name: "Fake" }));

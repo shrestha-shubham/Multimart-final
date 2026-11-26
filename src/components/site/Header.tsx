@@ -77,6 +77,7 @@ export function Header() {
             )}
           </div>
           <Link to="/stores" className={navCls}>Stores</Link>
+          {user?.isAdmin && <Link to="/admin" className={navCls} activeProps={{ className: "text-primary" }}>Admin</Link>}
         </nav>
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
           {user?.role === "seller" && <NotificationBell userId={user.id} />}
@@ -113,6 +114,7 @@ export function Header() {
           {([["/", "Home"], ["/shop", "Shop"], ["/stores", "Stores"], ["/cart", "Cart"]] as const).map(([to, l]) => (
             <Link key={to} to={to} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{l}</Link>
           ))}
+          {user?.isAdmin && <Link to="/admin" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">Admin</Link>}
           <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Categories</p>
           <div className="grid grid-cols-2 gap-1">
             {categories.map((c) => (

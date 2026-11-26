@@ -13,14 +13,16 @@ export async function getAccount(): Promise<SessionUser | null> {
     if (error && error.name !== "AuthSessionMissingError" && error.status !== 401 && error.status !== 403) throw error;
     return null;
   }
-  const [profile, accountType, owner] = await Promise.all([
+  const [profile, accountType, owner, adminRow] = await Promise.all([
     supabase.from("profiles").select("name, phone").eq("id", data.user.id).single(),
     supabase.from("user_roles").select("role").eq("user_id", data.user.id).single(),
     supabase.from("store_owners").select("store_id").eq("user_id", data.user.id).maybeSingle(),
+    supabase.from("admin_users").select("user_id").eq("user_id", data.user.id).maybeSingle(),
   ]);
   if (profile.error) throw profile.error;
   if (accountType.error) throw accountType.error;
-  return { id: data.user.id, email: data.user.email ?? "", name: profile.data.name, phone: profile.data.phone, role: accountType.data.role, storeId: owner.data?.store_id ?? undefined };
+  // A failed or empty admin_users read means "not an admin" — never a grant.
+  return { id: data.user.id, email: data.user.email ?? "", name: profile.data.name, phone: profile.data.phone, role: accountType.data.role, storeId: owner.data?.store_id ?? undefined, isAdmin: !adminRow.error && !!adminRow.data };
 }
 
 export async function saveProfile(id: string, name: string, phone: string) {
