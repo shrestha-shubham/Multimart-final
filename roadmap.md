@@ -4,3 +4,7 @@
 - [x] Add password recovery and verify real customer/seller registration, login, profile persistence, and sign-out.
 
 Verification limits: social-provider round trips and delivery/completion of emailed password-reset links were not exercised; recovery entry and invalid-link handling were checked.
+
+# Admin navigation
+- [x] Show the /admin link in the top menu and mobile menu only for admin accounts, read through the protected admin table.
+- [x] Verify as admin (link opens the store-links page) and as a signed-out visitor and a signed-in customer (link absent, /admin bounces away).
