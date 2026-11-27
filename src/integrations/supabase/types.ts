@@ -196,6 +196,33 @@ export type Database = {
         }
         Relationships: []
       }
+      store_link_history: {
+        Row: {
+          action: string
+          changed_by: string
+          created_at: string
+          id: string
+          seller_id: string
+          store_id: string
+        }
+        Insert: {
+          action: string
+          changed_by: string
+          created_at?: string
+          id?: string
+          seller_id: string
+          store_id: string
+        }
+        Update: {
+          action?: string
+          changed_by?: string
+          created_at?: string
+          id?: string
+          seller_id?: string
+          store_id?: string
+        }
+        Relationships: []
+      }
       store_owners: {
         Row: {
           created_at: string

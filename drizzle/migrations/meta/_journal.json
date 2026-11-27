@@ -36,6 +36,13 @@
       "when": 1795608994565,
       "tag": "0004_admin_users",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795798887376,
+      "tag": "0005_store_link_history",
+      "breakpoints": true
     }
   ]
 }

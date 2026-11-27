@@ -4,8 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { listSellers, setSellerStore, type SellerRow } from "@/lib/admin.functions";
-import { stores } from "@/data/catalog";
+import { listSellers, setSellerStore, listLinkHistory, type SellerRow } from "@/lib/admin.functions";
+import { stores, storeById } from "@/data/catalog";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: async () => {
@@ -47,7 +47,35 @@ function Admin() {
               <tbody className="divide-y divide-border">{rows.map((r) => <Row key={r.userId} row={r} all={q.data ?? []} />)}</tbody>
             </table>}
       </div>
+      <History />
     </div>
+  );
+}
+
+function History() {
+  const list = useServerFn(listLinkHistory);
+  const q = useQuery({ queryKey: ["admin-sellers", "history"], queryFn: () => list() });
+  return (
+    <section className="mt-10">
+      <h2 className="font-display text-lg font-semibold">Assignment history</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Latest 100 changes, newest first.</p>
+      <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-card">
+        {q.isLoading ? <p className="p-6 text-sm text-muted-foreground">Loading history…</p>
+          : q.error ? <p className="p-6 text-sm text-destructive">{(q.error as Error).message}</p>
+          : !q.data?.length ? <p className="p-6 text-sm text-muted-foreground">No changes recorded yet.</p>
+          : <table className="w-full text-sm" aria-label="Assignment history">
+              <thead className="text-left text-xs text-muted-foreground"><tr><th className="p-3">When</th><th className="p-3">Store</th><th className="p-3">Change</th><th className="p-3">Seller</th><th className="p-3">Changed by</th></tr></thead>
+              <tbody className="divide-y divide-border">{q.data.map((h) => (
+                <tr key={h.id}>
+                  <td className="whitespace-nowrap p-3">{new Date(h.createdAt).toLocaleString()}</td>
+                  <td className="p-3">{storeById(h.storeId)?.name ?? h.storeId}</td>
+                  <td className="p-3">{h.action === "linked" ? "Linked" : "Unlinked"}</td>
+                  <td className="p-3">{h.sellerEmail}</td>
+                  <td className="p-3">{h.changedByEmail}</td>
+                </tr>))}</tbody>
+            </table>}
+      </div>
+    </section>
   );
 }
 

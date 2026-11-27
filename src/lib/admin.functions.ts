@@ -41,9 +41,13 @@ export const setSellerStore = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: role } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", data.userId).maybeSingle();
     if (role?.role !== "seller") throw new Error("Only seller accounts can be linked to a store.");
+    const { data: prev } = await supabaseAdmin.from("store_owners").select("store_id").eq("user_id", data.userId).maybeSingle();
+    const log = (store_id: string, action: "linked" | "unlinked") =>
+      supabaseAdmin.from("store_link_history").insert({ store_id, seller_id: data.userId, action, changed_by: context.userId });
     if (data.storeId === null) {
       const { error } = await supabaseAdmin.from("store_owners").delete().eq("user_id", data.userId);
       if (error) throw new Error("Couldn't unlink this seller.");
+      if (prev) await log(prev.store_id, "unlinked");
       return { ok: true };
     }
     if (!stores.some((s) => s.id === data.storeId)) throw new Error("That store doesn't exist.");
@@ -51,5 +55,28 @@ export const setSellerStore = createServerFn({ method: "POST" })
     if (taken && taken.user_id !== data.userId) throw new Error("That store is already linked to another seller. Unlink them first.");
     const { error } = await supabaseAdmin.from("store_owners").upsert({ user_id: data.userId, store_id: data.storeId }, { onConflict: "user_id" });
     if (error) { console.error(error); throw new Error("Couldn't link this seller."); }
+    if (prev?.store_id !== data.storeId) {
+      if (prev) await log(prev.store_id, "unlinked");
+      await log(data.storeId, "linked");
+    }
     return { ok: true };
+  });
+
+export interface LinkHistoryRow { id: string; storeId: string; action: "linked" | "unlinked"; sellerEmail: string; changedByEmail: string; createdAt: string }
+
+export const listLinkHistory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [hist, users] = await Promise.all([
+      supabaseAdmin.from("store_link_history").select("id, store_id, seller_id, action, changed_by, created_at").order("created_at", { ascending: false }).limit(100),
+      supabaseAdmin.auth.admin.listUsers({ perPage: 1000 }),
+    ]);
+    if (hist.error || users.error) throw new Error("Couldn't load the history.");
+    const email = (id: string) => users.data.users.find((u) => u.id === id)?.email ?? "Deleted account";
+    return hist.data.map((h): LinkHistoryRow => ({
+      id: h.id, storeId: h.store_id, action: h.action as LinkHistoryRow["action"],
+      sellerEmail: email(h.seller_id), changedByEmail: email(h.changed_by), createdAt: h.created_at,
+    }));
   });
