@@ -19,6 +19,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           user_id: string
@@ -40,6 +41,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string
           created_at?: string
@@ -75,6 +77,7 @@ export type Database = {
           unit_price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           fulfillment_status?: string
           id?: string
@@ -132,6 +135,7 @@ export type Database = {
           user_id: string
           ward: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           delivery_fee: number
@@ -184,6 +188,7 @@ export type Database = {
           name: string
           phone: string
         }
+        ComputedFields: never
         Insert: {
           id: string
           name?: string
@@ -205,6 +210,7 @@ export type Database = {
           seller_id: string
           store_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           changed_by: string
@@ -229,6 +235,7 @@ export type Database = {
           store_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           store_id: string
@@ -246,6 +253,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           role?: Database["public"]["Enums"]["app_role"]
           user_id: string
