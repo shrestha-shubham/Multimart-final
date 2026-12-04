@@ -6,6 +6,7 @@ import { addressSchema, PAYMENT_METHODS, priceCart } from "@/lib/checkout";
 
 const placeSchema = z.object({
   address: addressSchema,
+  deliveryProof: z.string().min(1).max(5000),
   method: z.enum(PAYMENT_METHODS),
   items: z.array(z.object({ productId: z.string().max(40), quantity: z.number().int() })).max(50),
 });
@@ -34,6 +35,10 @@ export const placeOrder = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: role } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId).single();
     if (role?.role !== "customer") throw new Error("Only customer accounts can place orders.");
+    const deliverySecret = process.env["LOVABLE_API_KEY"];
+    if (!deliverySecret) throw new Error("Address checking is unavailable. Please try again later.");
+    const { verifyDeliveryProof } = await import("@/lib/delivery-proof.server");
+    const location = await verifyDeliveryProof(deliverySecret, data.deliveryProof, context.userId, data.address);
     const priced = priceCart(data.items);
     const khaltiKey = process.env["KHALTI_SECRET_KEY"];
     if (data.method === "khalti" && !khaltiKey) throw new Error("Khalti payments aren't available yet. Please choose another payment option.");
@@ -48,6 +53,8 @@ export const placeOrder = createServerFn({ method: "POST" })
       full_name: a.fullName, phone: a.phone, email: a.email, province: a.province, district: a.district,
       municipality: a.municipality, ward: a.ward, street: a.street, landmark: a.landmark || null,
       subtotal: priced.subtotal, delivery_fee: priced.delivery, total: priced.total,
+      delivery_latitude: location.lat, delivery_longitude: location.lng,
+      delivery_place_id: location.placeId, delivery_verified_at: new Date().toISOString(),
     }).select("id").single();
     if (error || !order) { console.error(error); throw new Error("We couldn't place your order. Please try again."); }
     const { error: itemErr } = await supabaseAdmin.from("order_items").insert(priced.lines.map((l) => ({

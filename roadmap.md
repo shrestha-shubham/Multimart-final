@@ -8,3 +8,8 @@ Verification limits: social-provider round trips and delivery/completion of emai
 # Admin navigation
 - [x] Show the /admin link in the top menu and mobile menu only for admin accounts, read through the protected admin table.
 - [x] Verify as admin (link opens the store-links page) and as a signed-out visitor and a signed-in customer (link absent, /admin bounces away).
+
+# Checkout address check
+- [ ] Check Nepal delivery addresses through Google Maps and require map confirmation before payment.
+- [ ] Enforce verified destinations when placing orders and save coordinates with orders.
+- [ ] Test validation and security rules; verify non-Maps checkout behavior. Live Maps validation requires an authorized deployed origin.

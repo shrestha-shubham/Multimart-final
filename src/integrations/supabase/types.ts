@@ -116,6 +116,10 @@ export type Database = {
         Row: {
           created_at: string
           delivery_fee: number
+          delivery_latitude: number | null
+          delivery_longitude: number | null
+          delivery_place_id: string | null
+          delivery_verified_at: string | null
           district: string
           email: string
           full_name: string
@@ -139,6 +143,10 @@ export type Database = {
         Insert: {
           created_at?: string
           delivery_fee: number
+          delivery_latitude?: number | null
+          delivery_longitude?: number | null
+          delivery_place_id?: string | null
+          delivery_verified_at?: string | null
           district: string
           email: string
           full_name: string
@@ -161,6 +169,10 @@ export type Database = {
         Update: {
           created_at?: string
           delivery_fee?: number
+          delivery_latitude?: number | null
+          delivery_longitude?: number | null
+          delivery_place_id?: string | null
+          delivery_verified_at?: string | null
           district?: string
           email?: string
           full_name?: string

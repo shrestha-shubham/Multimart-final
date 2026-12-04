@@ -43,6 +43,20 @@
       "when": 1795798887376,
       "tag": "0005_store_link_history",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796397111919,
+      "tag": "0006_order_delivery_coordinates",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796397360736,
+      "tag": "0007_expire_order_map_coordinates",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,2 @@
+CREATE EXTENSION IF NOT EXISTS pg_cron;
+SELECT cron.schedule('expire-order-map-coordinates', '0 2 * * *', $$UPDATE public.orders SET delivery_latitude = NULL, delivery_longitude = NULL WHERE delivery_verified_at < now() - interval '29 days' AND (delivery_latitude IS NOT NULL OR delivery_longitude IS NOT NULL)$$);

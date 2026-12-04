@@ -1,0 +1,2 @@
+ALTER TABLE public.orders ADD COLUMN delivery_latitude double precision, ADD COLUMN delivery_longitude double precision, ADD COLUMN delivery_place_id text, ADD COLUMN delivery_verified_at timestamptz;
+ALTER TABLE public.orders ADD CONSTRAINT orders_delivery_coordinates CHECK ((delivery_latitude IS NULL AND delivery_longitude IS NULL) OR (delivery_latitude BETWEEN 26 AND 31 AND delivery_longitude BETWEEN 80 AND 89));
