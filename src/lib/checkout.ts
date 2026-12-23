@@ -18,7 +18,7 @@ export const addressSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your full name").max(80),
   phone: z.string().trim().regex(/^(\+977)?9[78]\d{8}$/, "Enter a valid Nepali mobile number, e.g. 98XXXXXXXX"),
   email: z.string().trim().email("Enter a valid email").max(255),
-  province: z.string().refine((v) => PROVINCES.includes(v), "Select a province"),
+  province: z.string({ required_error: "Select a province", invalid_type_error: "Select a province" }).refine((v) => PROVINCES.includes(v), "Select a province"),
   district: z.string().trim().min(2, "Enter your district").max(60),
   municipality: z.string().trim().min(2, "Enter municipality / rural municipality").max(80),
   ward: z.coerce.number({ invalid_type_error: "Enter ward number" }).int().min(1, "Ward must be 1–35").max(35, "Ward must be 1–35"),

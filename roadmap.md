@@ -10,6 +10,8 @@ Verification limits: social-provider round trips and delivery/completion of emai
 - [x] Verify as admin (link opens the store-links page) and as a signed-out visitor and a signed-in customer (link absent, /admin bounces away).
 
 # Checkout address check
-- [ ] Check Nepal delivery addresses through Google Maps and require map confirmation before payment.
-- [ ] Enforce verified destinations when placing orders and save coordinates with orders.
-- [ ] Test validation and security rules; verify non-Maps checkout behavior. Live Maps validation requires an authorized deployed origin.
+- [x] Check Nepal delivery addresses through Google Maps and require map confirmation before payment.
+- [x] Enforce verified destinations when placing orders, save coordinates, and expire them within 30 days.
+- [x] Test validation/security rules and non-Maps checkout behavior on desktop, tablet and phone.
+
+Verification limit: Google Maps rendering and live address matching cannot be tested in the sandbox; check them in the Lovable preview.

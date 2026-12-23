@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Banknote, Building2, Check, Loader2, MapPin, Smartphone, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { RequireRole } from "@/components/site/DashboardShell";
@@ -13,7 +14,7 @@ import { useApp } from "@/lib/store-context";
 import { Button } from "@/components/ui/button";
 import { DeliveryMap } from "@/components/site/DeliveryMap";
 import { checkDeliveryLocation } from "@/lib/delivery-location.functions";
-import type { LocationChoice } from "@/lib/delivery-location";
+import { destinationKey, type LocationChoice } from "@/lib/delivery-location";
 
 export const Route = createFileRoute("/_authenticated/checkout")({
   beforeLoad: () => requireRole("customer"),
@@ -44,6 +45,7 @@ function Checkout() {
   const navigate = useNavigate();
   const place = useServerFn(placeOrder);
   const checkLocation = useServerFn(checkDeliveryLocation);
+  const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
   const [address, setAddress] = useState<Address | null>(null);
   const [method, setMethod] = useState<PaymentMethod>("cod");
@@ -78,7 +80,11 @@ function Checkout() {
     setErrors({}); setAddress(r.data); setChecking(true); setLocationError("");
     setChoices([]); setSelectedLocation(null); setConfirmedLocation(null); setMapReady(false);
     try {
-      const results = await checkLocation({ data: r.data });
+      const results = await queryClient.fetchQuery({
+        queryKey: ["delivery-location", user?.id, destinationKey(r.data)],
+        queryFn: () => checkLocation({ data: r.data }),
+        staleTime: 10 * 60 * 1000, gcTime: 10 * 60 * 1000, retry: false,
+      });
       setChoices(results); setSelectedLocation(results[0] ?? null);
       if (!results.length) setLocationError("No specific map location matched your Nepal address. Check the province, district, municipality and street/tole, then try again.");
     } catch (error) {
