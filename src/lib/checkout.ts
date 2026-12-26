@@ -46,3 +46,8 @@ export function priceCart(items: CartItem[]) {
   const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
   return { lines, subtotal, delivery: DELIVERY_FEE, total: subtotal + DELIVERY_FEE };
 }
+
+/** Server callers must supply ownership read through the caller's protected store_owners rows. */
+export function assertCanPurchase(lines: OrderLine[], ownedStoreIds: string[]) {
+  if (lines.some((line) => ownedStoreIds.includes(line.storeId))) throw new Error("You cannot purchase products from your own store. Remove them from your cart.");
+}

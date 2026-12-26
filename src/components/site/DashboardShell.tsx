@@ -25,11 +25,11 @@ export function DashboardShell({ title, tabs, active, onChange, children }: { ti
   );
 }
 
-export function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
+export function RequireRole({ role, children }: { role: Role | "buyer"; children: ReactNode }) {
   const { user, authLoading, authError } = useApp();
   if (authLoading) return <p role="status" className="py-20 text-center text-muted-foreground">Loading your account…</p>;
   if (authError) return <p role="alert" className="py-20 text-center text-destructive">{authError}</p>;
-  if (!user || user.role !== role)
+  if (!user || (role === "buyer" ? !["customer", "seller"].includes(user.role) : user.role !== role))
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
         <h1 className="font-display text-xl font-semibold">{role === "seller" ? "Seller access only" : "Please log in"}</h1>

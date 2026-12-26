@@ -81,6 +81,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     cart,
     cartCount: cart.reduce((s, i) => s + i.quantity, 0),
     add: (productId, qty = 1) => {
+      if (user?.role === "seller" && user.storeId && productById(productId)?.storeId === user.storeId) return { ok: false, message: "You cannot purchase products from your own store." };
       const stock = stockOf(productId);
       const current = cart.find((i) => i.productId === productId)?.quantity ?? 0;
       if (stock <= 0) return { ok: false, message: "This item is out of stock" };

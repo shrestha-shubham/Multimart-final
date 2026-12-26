@@ -5,10 +5,11 @@ import type { Address } from "@/lib/checkout";
 const proofSchema = z.object({
   userId: z.string(), destination: z.string(), expires: z.number(), location: deliveryLocationSchema,
 });
-const keyFor = (secret: string) => crypto.subtle.importKey("raw", new TextEncoder().encode(`multimart-delivery-v1:${secret}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+const keyFor = (secret: string) => crypto.subtle.importKey("raw", new TextEncoder().encode(`multimart-delivery-mapping-v2:${secret}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 const encode = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const decode = (text: string) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
+/** Attests only the server mapping result and input binding, never residence or deliverability. */
 export async function signDeliveryProof(secret: string, userId: string, address: Address, location: DeliveryLocation, now = Date.now()) {
   const payload = encode(new TextEncoder().encode(JSON.stringify({ userId, destination: destinationKey(address), location, expires: now + 30 * 60 * 1000 })));
   const signature = await crypto.subtle.sign("HMAC", await keyFor(secret), new TextEncoder().encode(payload));

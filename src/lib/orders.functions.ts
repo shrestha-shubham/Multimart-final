@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { addressSchema, PAYMENT_METHODS, priceCart } from "@/lib/checkout";
+import { addressSchema, PAYMENT_METHODS, priceCart, assertCanPurchase } from "@/lib/checkout";
 
 const placeSchema = z.object({
   address: addressSchema,
@@ -34,12 +34,15 @@ export const placeOrder = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => placeSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: role } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId).single();
-    if (role?.role !== "customer") throw new Error("Only customer accounts can place orders.");
+    if (role?.role !== "customer" && role?.role !== "seller") throw new Error("Sign in with a customer or seller account to place orders.");
     const deliverySecret = process.env["LOVABLE_API_KEY"];
     if (!deliverySecret) throw new Error("Address checking is unavailable. Please try again later.");
     const { verifyDeliveryProof } = await import("@/lib/delivery-proof.server");
     const location = await verifyDeliveryProof(deliverySecret, data.deliveryProof, context.userId, data.address);
     const priced = priceCart(data.items);
+    const { data: ownership, error: ownershipError } = await context.supabase.from("store_owners").select("store_id").eq("user_id", context.userId);
+    if (ownershipError) throw new Error("We couldn't check store ownership. Please try again.");
+    assertCanPurchase(priced.lines, (ownership ?? []).map((row) => row.store_id));
     const khaltiKey = process.env["KHALTI_SECRET_KEY"];
     if (data.method === "khalti" && !khaltiKey) throw new Error("Khalti payments aren't available yet. Please choose another payment option.");
 
@@ -54,7 +57,7 @@ export const placeOrder = createServerFn({ method: "POST" })
       municipality: a.municipality, ward: a.ward, street: a.street, landmark: a.landmark || null,
       subtotal: priced.subtotal, delivery_fee: priced.delivery, total: priced.total,
       delivery_latitude: location.lat, delivery_longitude: location.lng,
-      delivery_place_id: location.placeId, delivery_verified_at: new Date().toISOString(),
+      delivery_map_label: location.label || null, delivery_mapping_status: location.status,
     }).select("id").single();
     if (error || !order) { console.error(error); throw new Error("We couldn't place your order. Please try again."); }
     const { error: itemErr } = await supabaseAdmin.from("order_items").insert(priced.lines.map((l) => ({

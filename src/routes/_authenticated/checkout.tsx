@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { Banknote, Building2, Check, Loader2, MapPin, Smartphone, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { RequireRole } from "@/components/site/DashboardShell";
@@ -13,11 +12,11 @@ import { requireRole } from "@/lib/route-guards";
 import { useApp } from "@/lib/store-context";
 import { Button } from "@/components/ui/button";
 import { DeliveryMap } from "@/components/site/DeliveryMap";
-import { checkDeliveryLocation } from "@/lib/delivery-location.functions";
-import { destinationKey, type LocationChoice } from "@/lib/delivery-location";
+import { checkDeliveryLocation, searchDeliveryLocations } from "@/lib/delivery-location.functions";
+import { coordinatesSchema, type Coordinates, type DeliveryLocation, type LocationChoice } from "@/lib/delivery-location";
 
 export const Route = createFileRoute("/_authenticated/checkout")({
-  beforeLoad: () => requireRole("customer"),
+  beforeLoad: () => requireRole("buyer"),
   head: () => ({
     meta: [
       { title: "Checkout — MultiMart" },
@@ -28,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/checkout")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: () => <RequireRole role="customer"><Checkout /></RequireRole>,
+  component: () => <RequireRole role="buyer"><Checkout /></RequireRole>,
 });
 
 const METHODS: { id: PaymentMethod; icon: typeof Wallet; note: string }[] = [
@@ -45,17 +44,19 @@ function Checkout() {
   const navigate = useNavigate();
   const place = useServerFn(placeOrder);
   const checkLocation = useServerFn(checkDeliveryLocation);
-  const queryClient = useQueryClient();
+  const searchLocation = useServerFn(searchDeliveryLocations);
   const [step, setStep] = useState(0);
   const [address, setAddress] = useState<Address | null>(null);
   const [method, setMethod] = useState<PaymentMethod>("cod");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [choices, setChoices] = useState<LocationChoice[]>([]);
-  const [selectedLocation, setSelectedLocation] = useState<LocationChoice | null>(null);
+  const [choices, setChoices] = useState<DeliveryLocation[]>([]);
+  const [pin, setPin] = useState<Coordinates | null>(null);
+  const [searchText, setSearchText] = useState("");
+  const [searching, setSearching] = useState(false);
   const [confirmedLocation, setConfirmedLocation] = useState<LocationChoice | null>(null);
-  const [mapReady, setMapReady] = useState(false);
+
   const [locationError, setLocationError] = useState("");
   const total = subtotal + DELIVERY_FEE;
 
@@ -77,23 +78,29 @@ function Checkout() {
       setErrors(errs);
       return;
     }
-    setErrors({}); setAddress(r.data); setChecking(true); setLocationError("");
-    setChoices([]); setSelectedLocation(null); setConfirmedLocation(null); setMapReady(false);
+    setErrors({}); setAddress(r.data); setLocationError("");
+    if (!pin || !coordinatesSchema.safeParse(pin).success) { setLocationError("Select a delivery location on the map or from search results."); return; }
+    setChecking(true); setConfirmedLocation(null);
     try {
-      const results = await queryClient.fetchQuery({
-        queryKey: ["delivery-location", user?.id, destinationKey(r.data)],
-        queryFn: () => checkLocation({ data: r.data }),
-        staleTime: 10 * 60 * 1000, gcTime: 10 * 60 * 1000, retry: false,
-      });
-      setChoices(results); setSelectedLocation(results[0] ?? null);
-      if (!results.length) setLocationError("No specific map location matched your Nepal address. Check the province, district, municipality and street/tole, then try again.");
+      const result = await checkLocation({ data: { address: r.data, coordinates: pin } });
+      setConfirmedLocation(result); setStep(1);
     } catch (error) {
-      setLocationError(error instanceof Error ? error.message : "We couldn't check your address. Please try again.");
+      setLocationError(error instanceof Error ? error.message : "We couldn't check your location. Please try again.");
     } finally { setChecking(false); }
   };
 
-  const invalidateLocation = () => {
-    setChoices([]); setSelectedLocation(null); setConfirmedLocation(null); setMapReady(false); setLocationError("");
+  const invalidateLocation = () => { setConfirmedLocation(null); setLocationError(""); };
+  const selectPin = (value: Coordinates) => { if (checking) return; setPin(value); invalidateLocation(); };
+  const onSearch = async () => {
+    if (searching || checking) return;
+    if (searchText.trim().length < 3) { setLocationError("Enter at least 3 characters to search Nepal locations."); return; }
+    setSearching(true); setLocationError(""); setChoices([]);
+    try {
+      const result = await searchLocation({ data: { query: searchText.trim() } });
+      setChoices(result.locations);
+      if (result.error || !result.locations.length) setLocationError(result.error || "No Nepal locations found. Select a pin on the map and complete your manual address.");
+    } catch { setLocationError("Location search is unavailable. Select a pin on the map and complete your manual address."); }
+    finally { setSearching(false); }
   };
 
   const onPlace = async () => {
@@ -170,30 +177,32 @@ function Checkout() {
                   {field("landmark", "Landmark (optional)", { placeholder: "Near …" })}
                 </div>
               </section>
-              <Button type="submit" disabled={checking} className="min-h-11 h-auto whitespace-normal px-6 py-3">
-                {checking ? <Loader2 className="animate-spin" /> : <MapPin />}{checking ? "Checking address…" : "Check address on map"}
+              <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+                <h2 className="font-semibold">Delivery location</h2>
+                <p className="text-sm text-muted-foreground">Keep your manual address complete. A mapped location is not a verified deliverable address and does not prove residence.</p>
+                <div className="flex flex-wrap gap-2">
+                  <div className="min-w-0 flex-1"><label htmlFor="location-search" className="mb-1 block text-sm font-medium">Search Nepal locations</label>
+                    <input id="location-search" value={searchText} disabled={searching || checking} onChange={(e) => setSearchText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void onSearch(); } }} className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm" placeholder="e.g. Baneshwor, Kathmandu" />
+                  </div>
+                  <Button type="button" disabled={searching || checking} onClick={() => void onSearch()} className="mt-6 h-11">{searching ? "Searching…" : "Search location"}</Button>
+                </div>
+                {choices.length > 0 && <div aria-label="Matching delivery locations" className="space-y-2">
+                  {choices.map((choice, i) => <Button key={`${choice.lat}-${choice.lng}-${i}`} type="button" variant="outline" disabled={checking} className="h-auto w-full justify-start whitespace-normal py-3 text-left" onClick={() => selectPin({ lat: choice.lat, lng: choice.lng })}><MapPin />{choice.label}</Button>)}
+                </div>}
+                <DeliveryMap location={pin} onSelect={selectPin} />
+                {pin && <p role="status" className="text-sm">Selected pin: {pin.lat.toFixed(5)}, {pin.lng.toFixed(5)}</p>}
+                <p className="text-xs text-muted-foreground">Search happens only when you submit. Results © <a href="https://www.openstreetmap.org/copyright" className="underline">OpenStreetMap contributors</a> via Nominatim. This free public service has limited capacity and no guaranteed uptime.</p>
+              </section>
+              <Button type="submit" disabled={checking || searching} className="min-h-11 h-auto whitespace-normal px-6 py-3">
+                {checking ? <Loader2 className="animate-spin" /> : <MapPin />}{checking ? "Checking location…" : "Confirm location & continue"}
               </Button>
               {locationError && <p role="alert" className="text-sm text-destructive">{locationError}</p>}
-              {selectedLocation && <section className="space-y-4 border-t border-border pt-5">
-                <h2 className="font-semibold">Confirm delivery location</h2>
-                {choices.length > 1 && <div role="radiogroup" aria-label="Matching delivery locations" className="space-y-2">
-                  {choices.map((choice) => <Button key={choice.placeId} type="button" variant="outline" role="radio" aria-checked={choice.placeId === selectedLocation.placeId}
-                    className="h-auto w-full justify-start whitespace-normal py-3 text-left" onClick={() => { setMapReady(false); setSelectedLocation(choice); setConfirmedLocation(null); }}>
-                    {choice.placeId === selectedLocation.placeId ? <Check /> : <MapPin />}{choice.label}
-                  </Button>)}
-                </div>}
-                <p className="text-sm">{selectedLocation.label}</p>
-                <DeliveryMap location={selectedLocation} onReady={setMapReady} />
-                <p className="text-xs text-muted-foreground">Google Maps checks the mapped area, not your house number or ward. Confirm the pin is your delivery location; your street, ward and landmark remain in the order.</p>
-                <Button type="button" disabled={!mapReady || checking} className="min-h-11 h-auto whitespace-normal px-6 py-3" onClick={() => { setConfirmedLocation(selectedLocation); setStep(1); }}>
-                  <Check />Confirm location & continue
-                </Button>
-              </section>}
             </form>
           )}
 
           {step === 1 && (
             <section className="rounded-xl border border-border bg-card p-5">
+              {confirmedLocation && <p role="status" className="mb-4 text-sm">{confirmedLocation.status === "geocoded" ? `OpenStreetMap location matched: ${confirmedLocation.label}. Deliverability is not verified.` : confirmedLocation.warning || "Mapped pin only. Deliverability is not verified."}</p>}
               <h2 className="mb-4 font-semibold">Payment method</h2>
               <div role="radiogroup" aria-label="Payment method" className="grid gap-3 sm:grid-cols-2">
                 {METHODS.map(({ id, icon: Icon, note }) => (
@@ -219,7 +228,7 @@ function Checkout() {
                   <div className="flex justify-between"><p className="font-medium">Deliver to</p><button onClick={() => setStep(0)} className="text-xs underline">Edit</button></div>
                   <p className="mt-1">{address.fullName} · {address.phone}</p>
                   <p className="text-muted-foreground">{address.street}, Ward {address.ward}, {address.municipality}, {address.district}, {address.province}{address.landmark ? ` (${address.landmark})` : ""}</p>
-                   {confirmedLocation && <p className="mt-2 flex items-start gap-1 text-xs text-primary"><MapPin className="h-4 w-4 shrink-0" />Map-checked: {confirmedLocation.label}</p>}
+                   {confirmedLocation && <p className="mt-2 flex items-start gap-1 text-xs text-primary"><MapPin className="h-4 w-4 shrink-0" />{confirmedLocation.status === "geocoded" ? "OSM location matched" : "Mapped pin only"}: {confirmedLocation.label || `${confirmedLocation.lat.toFixed(5)}, ${confirmedLocation.lng.toFixed(5)}`} — deliverability not verified</p>}
                 </div>
                 <div className="rounded-lg bg-secondary p-3">
                   <div className="flex justify-between"><p className="font-medium">Payment</p><button onClick={() => setStep(1)} className="text-xs underline">Edit</button></div>

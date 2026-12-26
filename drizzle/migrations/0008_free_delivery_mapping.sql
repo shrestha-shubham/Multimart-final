@@ -1,0 +1,15 @@
+ALTER TABLE public.orders ADD COLUMN delivery_map_label text, ADD COLUMN delivery_mapping_status text CHECK (delivery_mapping_status IN ('mapped','geocoded'));
+COMMENT ON COLUMN public.orders.delivery_place_id IS 'DEPRECATED: Google integration retired; no place ID required for new orders';
+COMMENT ON COLUMN public.orders.delivery_verified_at IS 'DEPRECATED for new orders: use delivery_mapping_status; geocoding does not verify deliverability or residence';
+SELECT cron.unschedule('expire-order-map-coordinates');
+CREATE TABLE public.geocoding_settings (id integer PRIMARY KEY CHECK(id=1), provider_url text NOT NULL DEFAULT 'https://nominatim.openstreetmap.org', available_at timestamptz NOT NULL DEFAULT now());
+INSERT INTO public.geocoding_settings(id) VALUES(1);
+CREATE TABLE public.geocoding_cache (request_key text PRIMARY KEY, response jsonb NOT NULL, expires_at timestamptz NOT NULL);
+CREATE INDEX geocoding_cache_expiry_idx ON public.geocoding_cache(expires_at);
+GRANT ALL ON public.geocoding_settings, public.geocoding_cache TO service_role;
+ALTER TABLE public.geocoding_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.geocoding_cache ENABLE ROW LEVEL SECURITY;
+CREATE FUNCTION public.claim_geocoding_request() RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$ BEGIN UPDATE public.geocoding_settings SET available_at=clock_timestamp()+interval '30 seconds' WHERE id=1 AND available_at<=clock_timestamp(); RETURN FOUND; END $$;
+CREATE FUNCTION public.finish_geocoding_request() RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$ UPDATE public.geocoding_settings SET available_at=clock_timestamp()+interval '1100 milliseconds' WHERE id=1; $$;
+REVOKE ALL ON FUNCTION public.claim_geocoding_request(), public.finish_geocoding_request() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.claim_geocoding_request(), public.finish_geocoding_request() TO service_role;

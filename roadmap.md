@@ -15,3 +15,8 @@ Verification limits: social-provider round trips and delivery/completion of emai
 - [x] Test validation/security rules and non-Maps checkout behavior on desktop, tablet and phone.
 
 Verification limit: Google Maps rendering and live address matching cannot be tested in the sandbox; check them in the Lovable preview.
+# Free delivery location replacement
+- [ ] Replace Google rendering and geocoding with Leaflet, OSM tiles and policy-compliant submit-only Nominatim.
+- [ ] Preserve manual address validation and signed mapping status; store snapshots and coordinates.
+- [ ] Allow seller purchases from other stores and block own-store purchases on the server.
+- [ ] Run offline automated tests and browser checkout checks, then remove the Google connection.

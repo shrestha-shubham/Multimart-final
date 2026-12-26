@@ -68,6 +68,10 @@ describe("Role-based route guards", () => {
     mocks.from.mockReturnValue({ select: () => ({ eq: () => ({ single: async () => ({ data: { role }, error: null }) }) }) });
   };
 
+  it("lets sellers reach buyer checkout and order pages", async () => {
+    asRole("seller");
+    await expect(requireRole("buyer")).resolves.toBeUndefined();
+  });
   it("lets a seller open the seller dashboard", async () => {
     asRole("seller");
     await expect(requireRole("seller")).resolves.toBeUndefined();

@@ -57,6 +57,13 @@
       "when": 1796397360736,
       "tag": "0007_expire_order_map_coordinates",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798275178995,
+      "tag": "0008_free_delivery_mapping",
+      "breakpoints": true
     }
   ]
 }

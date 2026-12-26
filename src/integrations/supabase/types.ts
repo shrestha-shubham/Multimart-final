@@ -30,6 +30,44 @@ export type Database = {
         }
         Relationships: []
       }
+      geocoding_cache: {
+        Row: {
+          expires_at: string
+          request_key: string
+          response: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          request_key: string
+          response: NonNullable<Json>
+        }
+        Update: {
+          expires_at?: string
+          request_key?: string
+          response?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      geocoding_settings: {
+        Row: {
+          available_at: string
+          id: number
+          provider_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          available_at?: string
+          id: number
+          provider_url?: string
+        }
+        Update: {
+          available_at?: string
+          id?: number
+          provider_url?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string
@@ -118,6 +156,8 @@ export type Database = {
           delivery_fee: number
           delivery_latitude: number | null
           delivery_longitude: number | null
+          delivery_map_label: string | null
+          delivery_mapping_status: string | null
           delivery_place_id: string | null
           delivery_verified_at: string | null
           district: string
@@ -145,6 +185,8 @@ export type Database = {
           delivery_fee: number
           delivery_latitude?: number | null
           delivery_longitude?: number | null
+          delivery_map_label?: string | null
+          delivery_mapping_status?: string | null
           delivery_place_id?: string | null
           delivery_verified_at?: string | null
           district: string
@@ -171,6 +213,8 @@ export type Database = {
           delivery_fee?: number
           delivery_latitude?: number | null
           delivery_longitude?: number | null
+          delivery_map_label?: string | null
+          delivery_mapping_status?: string | null
           delivery_place_id?: string | null
           delivery_verified_at?: string | null
           district?: string
@@ -281,7 +325,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_geocoding_request: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      finish_geocoding_request: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "customer" | "seller"
