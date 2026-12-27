@@ -90,7 +90,7 @@ function OrderPage() {
           <p className="mt-2">{o.full_name} · {o.phone}</p>
           <p className="text-muted-foreground">{o.street}, Ward {o.ward}, {o.municipality}, {o.district}, {o.province}{o.landmark ? ` (${o.landmark})` : ""}</p>
           {o.delivery_latitude != null && o.delivery_longitude != null && <p className="mt-2">Delivery pin: {o.delivery_latitude.toFixed(5)}, {o.delivery_longitude.toFixed(5)}</p>}
-          {o.delivery_map_label && <p className="mt-1">Map address: {o.delivery_map_label}</p>}
+          {o.delivery_map_label && <p className="mt-1">Map address: {o.delivery_map_label} · © <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>}
           {o.delivery_mapping_status && <p className="mt-1 text-xs text-muted-foreground">{o.delivery_mapping_status === "geocoded" ? "OpenStreetMap location matched" : "Mapped pin only"} — not verified for deliverability or residence.</p>}
           <h2 className="mt-4 font-semibold">Payment</h2>
           <p className="mt-1">{PAYMENT_LABEL[o.payment_method as PaymentMethod]}</p>
