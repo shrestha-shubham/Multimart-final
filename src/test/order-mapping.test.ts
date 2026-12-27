@@ -10,7 +10,7 @@ vi.mock("@tanstack/react-start", () => ({
     const builder = {
       middleware: () => builder,
       inputValidator: (v: typeof validator) => { validator = v; return builder; },
-      handler: (h: (args: unknown) => unknown) => (input: { data: unknown }) => h({ data: validator(input.data), context: { userId: "buyer", supabase: { from: mocks.from } } }),
+      handler: (h: (args: unknown) => unknown) => async (input: { data: unknown }) => h({ data: validator(input.data), context: { userId: "buyer", supabase: { from: mocks.from } } }),
     };
     return builder;
   },
