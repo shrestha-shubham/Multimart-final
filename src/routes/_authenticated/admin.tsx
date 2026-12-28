@@ -16,9 +16,9 @@ export const Route = createFileRoute("/_authenticated/admin")({
   },
   head: () => ({
     meta: [
-      { title: "Admin · Store links — MultiMart" },
-      { name: "description", content: "Link MultiMart seller accounts to their stores." },
-      { property: "og:title", content: "Admin · Store links — MultiMart" },
+      { title: "Admin Dashboard — MultiMart" },
+      { name: "description", content: "Manage MultiMart sellers and their store assignments." },
+      { property: "og:title", content: "Admin Dashboard — MultiMart" },
       { property: "og:description", content: "MultiMart admin tools." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -32,12 +32,22 @@ function Admin() {
   const list = useServerFn(listSellers);
   const q = useQuery({ queryKey: ["admin-sellers"], queryFn: () => list() });
   const [filter, setFilter] = useState("");
-  const rows = (q.data ?? []).filter((r) => `${r.email} ${r.name}`.toLowerCase().includes(filter.toLowerCase()));
+  const sellers = q.data ?? [];
+  const rows = sellers.filter((r) => `${r.email} ${r.name}`.toLowerCase().includes(filter.toLowerCase()));
+  const linked = sellers.filter((r) => r.storeId).length;
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="font-display text-2xl font-semibold">Link sellers to stores</h1>
+      <h1 className="font-display text-2xl font-semibold">Admin dashboard</h1>
+      <p className="mt-1 text-sm text-muted-foreground">Manage seller accounts and their store assignments.</p>
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        {[["Total sellers", sellers.length], ["Linked sellers", linked], ["Sellers without a store", sellers.length - linked]].map(([label, value]) => (
+          <div key={label} className="rounded-xl border border-border bg-card p-5"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-semibold">{value}</p></div>
+        ))}
+      </div>
+      <section className="mt-8" aria-labelledby="seller-management">
+      <h2 id="seller-management" className="font-display text-lg font-semibold">Seller management</h2>
       <p className="mt-1 text-sm text-muted-foreground">Each store can have one seller, and each seller one store.</p>
-      <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search by email or name" aria-label="Search sellers" className="mt-6 h-10 w-full max-w-sm rounded-lg border border-input bg-card px-3 text-sm" />
+      <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search by email or name" aria-label="Search sellers" className="mt-4 h-10 w-full max-w-sm rounded-lg border border-input bg-card px-3 text-sm" />
       <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-card">
         {q.isLoading ? <p className="p-6 text-sm text-muted-foreground">Loading sellers…</p>
           : q.error ? <p className="p-6 text-sm text-destructive">{(q.error as Error).message}</p>
@@ -47,6 +57,7 @@ function Admin() {
               <tbody className="divide-y divide-border">{rows.map((r) => <Row key={r.userId} row={r} all={q.data ?? []} />)}</tbody>
             </table>}
       </div>
+      </section>
       <History />
     </div>
   );

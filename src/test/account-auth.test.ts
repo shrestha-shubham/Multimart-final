@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { getUser: mocks.getUser }, from: mocks.from } }));
-import { getAccount, saveProfile, homeFor } from "@/lib/account-auth";
+import { accountRoleError, clearPendingGoogleRole, getAccount, googleOAuthRedirectUri, homeFor, readPendingGoogleRole, saveProfile, setPendingGoogleRole } from "@/lib/account-auth";
 import { requireRole } from "@/lib/route-guards";
 
 /** Serves one row per table: a missing key means "no row", "error" makes the read fail. */
@@ -88,5 +88,31 @@ describe("Role-based route guards", () => {
     mocks.getUser.mockResolvedValue({ data: { user: null }, error: { name: "AuthSessionMissingError" } });
     await expect(requireRole("customer")).rejects.toMatchObject({ options: { to: "/auth" } });
     expect(mocks.from).not.toHaveBeenCalled();
+  });
+});
+describe("Customer, seller and admin login selection", () => {
+  beforeEach(() => { sessionStorage.clear(); });
+  const customer = { id: "user-1", email: "user@example.com", name: "Sita", phone: "", role: "customer" as const, isAdmin: false };
+
+  it("sends admins to their own dashboard", () => {
+    expect(homeFor("customer", true)).toBe("/admin");
+  });
+  it("accepts matching seller and admin login selections", () => {
+    expect(accountRoleError({ ...customer, role: "seller" as const }, "seller")).toBeNull();
+    expect(accountRoleError({ ...customer, isAdmin: true }, "admin")).toBeNull();
+  });
+  it("rejects mismatched account types instead of granting access", () => {
+    expect(accountRoleError(customer, "admin")).toMatch(/not registered as an admin/);
+    expect(accountRoleError({ ...customer, isAdmin: true }, "customer")).toMatch(/admin account/);
+    expect(accountRoleError(customer, "seller")).toMatch(/customer account/);
+  });
+  it("keeps the selected account type across a full-page Google return", () => {
+    setPendingGoogleRole("seller");
+    expect(readPendingGoogleRole()).toBe("seller");
+    clearPendingGoogleRole();
+    expect(readPendingGoogleRole()).toBeNull();
+  });
+  it("returns Google sign-in to the allowed site root rather than a local /auth path", () => {
+    expect(googleOAuthRedirectUri()).toBe(window.location.origin);
   });
 });

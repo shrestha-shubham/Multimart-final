@@ -42,6 +42,7 @@ export interface CartItem {
 }
 
 export type Role = "customer" | "seller";
+export type LoginRole = Role | "admin";
 
 export interface SessionUser {
   id: string;

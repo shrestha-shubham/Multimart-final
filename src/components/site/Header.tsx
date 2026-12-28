@@ -50,7 +50,7 @@ export function Header() {
   const logout = async () => { try { await signOut(); setMenuOpen(false); setOpen(false); } catch (error) { toast.error(authErrorMessage(error)); } };
 
   const navCls = "text-sm font-medium text-foreground/80 hover:text-foreground";
-  const dash = user?.role === "seller" ? "/seller" : "/account";
+  const dash = user?.isAdmin ? "/admin" : user?.role === "seller" ? "/seller" : "/account";
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
@@ -92,7 +92,7 @@ export function Header() {
               </button>
               {menuOpen && (
                 <div className="absolute right-0 top-12 w-48 rounded-xl border border-border bg-popover p-1.5 shadow-lg">
-                  <Link to={dash} onClick={() => setMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm hover:bg-secondary">{user.role === "seller" ? "Seller dashboard" : "My account"}</Link>
+                  <Link to={dash} onClick={() => setMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm hover:bg-secondary">{user.isAdmin ? "Admin dashboard" : user.role === "seller" ? "Seller dashboard" : "My account"}</Link>
                   <Button variant="ghost" onClick={logout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-secondary"><LogOut className="h-4 w-4" />Sign out</Button>
                 </div>
               )}

@@ -17,3 +17,9 @@ Verification limits: social-provider round trips and delivery/completion of emai
 - [ ] Remove the Google connection — disconnection was declined; unused managed keys remain linked.
 
 Verification: 54 offline tests passed. Browser checks exercised required fields, missing pin, pin selection, confirmation/payment/review, edit invalidation, mobile layout, and actual OSM tile loading. No Google Maps requests occurred. Live order creation and live seller purchases were tested only with offline server mocks, not by creating real orders.
+
+# Seller and admin authentication
+- [x] Offer Google sign-in to seller and admin accounts with role-aware returns.
+- [x] Return Google sign-in through the allowed site root for local hosting.
+- [x] Route admins to their own seller-management dashboard.
+- [ ] Replace confirmation links with emailed one-time codes — waiting for a verified sender domain.

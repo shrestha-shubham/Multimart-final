@@ -1,9 +1,40 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { Role, SessionUser } from "@/data/types";
+import type { LoginRole, Role, SessionUser } from "@/data/types";
 
 /** Where each account type lands right after signing in. */
-export function homeFor(role: Role): "/seller" | "/account" {
+export function homeFor(role: Role, isAdmin = false): "/seller" | "/account" | "/admin" {
+  if (isAdmin) return "/admin";
   return role === "seller" ? "/seller" : "/account";
+}
+
+/** Google returns to the allowed site root, including http://127.0.0.1:8080 locally. */
+export function googleOAuthRedirectUri() {
+  return window.location.origin;
+}
+
+const GOOGLE_ROLE_KEY = "mm_google_role";
+
+/** The selected login type survives the full-page Google redirect. */
+export function setPendingGoogleRole(role: LoginRole) {
+  try { sessionStorage.setItem(GOOGLE_ROLE_KEY, role); } catch { /* Storage may be blocked. */ }
+}
+
+export function readPendingGoogleRole(): LoginRole | null {
+  try {
+    const role = sessionStorage.getItem(GOOGLE_ROLE_KEY);
+    return role === "customer" || role === "seller" || role === "admin" ? role : null;
+  } catch { return null; }
+}
+
+export function clearPendingGoogleRole() {
+  try { sessionStorage.removeItem(GOOGLE_ROLE_KEY); } catch { /* Storage may be blocked. */ }
+}
+
+/** A login may never turn a customer, seller or admin into a different account type. */
+export function accountRoleError(account: SessionUser, selected: LoginRole): string | null {
+  if (selected === "admin") return account.isAdmin ? null : "This email is not registered as an admin account.";
+  if (account.isAdmin) return 'This email is registered as an admin account. Switch to "Admin" above to log in.';
+  return account.role === selected ? null : `This email is registered as a ${account.role} account. Switch to "${account.role}" above to log in.`;
 }
 
 /** Always revalidate identity and read the immutable account type through RLS. */
