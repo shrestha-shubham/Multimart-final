@@ -26,3 +26,9 @@ Verification: 54 offline tests passed. Browser checks exercised required fields,
 - [x] Give sulaevshrestha@gmail.com protected admin access and verify its dashboard.
 
 Verification: 62 offline tests passed. Browser checks exercised all three login choices, required-email validation, mobile layout, and the owner admin dashboard after reload. Live Google provider round trips remain unverified. Local hosting uses http://127.0.0.1:8080 (already allowed); other ports require an allowed redirect address in authentication settings. OTP replacement remains blocked on a verified sender domain; confirmation links remain active meanwhile.
+
+# Marketplace management and graphs
+- [ ] Show every public store and registered seller in admin seller management.
+- [ ] Add admin store/category and assignment graphs.
+- [ ] Replace seller example sales graph with actual order data.
+- [ ] Verify management lists and graphs on desktop and mobile.

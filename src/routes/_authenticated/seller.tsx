@@ -9,6 +9,8 @@ import { requireRole } from "@/lib/route-guards";
 import { useApp } from "@/lib/store-context";
 import { formatNPR, productsByStore, storeById } from "@/data/catalog";
 import type { Product } from "@/data/types";
+import { DashboardGraph } from "@/components/site/DashboardGraph";
+import { recentOrderValues } from "@/lib/dashboard-graphs";
 
 export const Route = createFileRoute("/_authenticated/seller")({
   beforeLoad: () => requireRole("seller"),
@@ -32,8 +34,6 @@ const tabs = [
   { id: "store", label: "Store profile", icon: StoreIcon },
   { id: "settings", label: "Account settings", icon: Settings },
 ];
-const sales = [42, 58, 35, 71, 64, 88, 76];
-const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function Seller() {
   const { user } = useApp();
@@ -72,18 +72,10 @@ function Seller() {
               return <Card key={l as string}><Icon className="h-5 w-5 text-accent" /><p className="mt-3 text-sm text-muted-foreground">{l as string}</p><p className="text-xl font-semibold">{v as string}</p></Card>;
             })}
           </div>
-          <Card>
-            <h2 className="flex items-center gap-2 font-semibold"><BarChart3 className="h-4 w-4" />Sales this week (Rs. thousands)</h2>
-            <div className="mt-6 flex h-40 items-end gap-3">
-              {sales.map((v, i) => (
-                <div key={i} className="flex flex-1 flex-col items-center gap-1">
-                  <span className="text-xs text-muted-foreground">{v}</span>
-                  <div className="w-full rounded-t-md bg-primary" style={{ height: `${v}%` }} />
-                  <span className="text-xs">{days[i]}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
+          {live.isLoading ? <Card><p role="status">Loading order graphs…</p></Card> : live.error ? <Card><p role="alert" className="text-destructive">Unable to load order graphs.</p></Card> : <div className="grid gap-6 xl:grid-cols-2">
+            <DashboardGraph title="Order value · Last 7 days" description="Nepal calendar days. Cancelled orders excluded; order value is not confirmed payment income. Based on loaded store orders." bars={recentOrderValues(so, new Date())} format={formatNPR} />
+            <DashboardGraph title="Orders by status" description="Current status of loaded orders for your store." bars={["pending", "processing", "shipped", "delivered", "cancelled"].map(status => ({ label: status[0]!.toUpperCase() + status.slice(1), value: so.filter(order => order.status === status).length }))} />
+          </div>}
         </div>
       )}
       {tab === "products" && (
