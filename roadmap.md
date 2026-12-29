@@ -23,3 +23,6 @@ Verification: 54 offline tests passed. Browser checks exercised required fields,
 - [x] Return Google sign-in through the allowed site root for local hosting.
 - [x] Route admins to their own seller-management dashboard.
 - [ ] Replace confirmation links with emailed one-time codes — waiting for a verified sender domain.
+- [x] Give sulaevshrestha@gmail.com protected admin access and verify its dashboard.
+
+Verification: 62 offline tests passed. Browser checks exercised all three login choices, required-email validation, mobile layout, and the owner admin dashboard after reload. Live Google provider round trips remain unverified. Local hosting uses http://127.0.0.1:8080 (already allowed); other ports require an allowed redirect address in authentication settings. OTP replacement remains blocked on a verified sender domain; confirmation links remain active meanwhile.

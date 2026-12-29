@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useApp } from "@/lib/store-context";
@@ -8,19 +8,23 @@ import { accountRoleError, clearPendingGoogleRole, homeFor, readPendingGoogleRol
 export function AuthReturn() {
   const { user, authLoading, signOut } = useApp();
   const navigate = useNavigate();
+  const handling = useRef(false);
   useEffect(() => {
-    if (authLoading) return;
+    if (authLoading || !user || handling.current) return;
     const selected = readPendingGoogleRole();
     if (!selected) return;
-    clearPendingGoogleRole();
-    if (!user) return;
+    handling.current = true;
     const mismatch = accountRoleError(user, selected);
     if (mismatch) {
       toast.error(mismatch);
-      void signOut();
+      void signOut().then(() => { clearPendingGoogleRole(); }).catch(() => {
+        toast.error("Unable to sign out. Please try again.");
+      }).finally(() => { handling.current = false; });
       return;
     }
-    void navigate({ to: homeFor(user.role, user.isAdmin), replace: true });
+    void navigate({ to: homeFor(user.role, user.isAdmin), replace: true }).finally(() => {
+      clearPendingGoogleRole(); handling.current = false;
+    });
   }, [user, authLoading, signOut, navigate]);
   return null;
 }

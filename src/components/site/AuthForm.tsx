@@ -27,7 +27,7 @@ export function AuthForm({ mode, initialRole = "customer" }: { mode: "login" | "
   const [sent, setSent] = useState(false);
   const { user, authLoading, refreshUser } = useApp();
   const navigate = useNavigate();
-  useEffect(() => { if (!authLoading && user && !readPendingGoogleRole()) void navigate({ to: homeFor(user.role, user.isAdmin), replace: true }); }, [user, authLoading, navigate]);
+  useEffect(() => { if (!busy && !authLoading && user && !readPendingGoogleRole()) void navigate({ to: homeFor(user.role, user.isAdmin), replace: true }); }, [user, authLoading, busy, navigate]);
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
