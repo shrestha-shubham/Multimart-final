@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { DeliveryMap } from "@/components/site/DeliveryMap";
 import { checkDeliveryLocation, searchDeliveryLocations } from "@/lib/delivery-location.functions";
 import { coordinatesSchema, type Coordinates, type DeliveryLocation, type LocationChoice } from "@/lib/delivery-location";
+import { submitEsewaPayment } from "@/lib/payment-form";
 
 export const Route = createFileRoute("/_authenticated/checkout")({
   beforeLoad: () => requireRole("buyer"),
@@ -110,10 +111,8 @@ function Checkout() {
       const res = await place({ data: { address, deliveryProof: confirmedLocation.proof, method, items: cart } });
       clear();
       if ("esewa" in res && res.esewa) {
-        const form = document.createElement("form");
-        form.method = "POST"; form.action = res.esewa.url;
-        Object.entries(res.esewa.fields).forEach(([k, v]) => { const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; form.appendChild(i); });
-        document.body.appendChild(form); form.submit(); return;
+        submitEsewaPayment(res.esewa);
+        return;
       }
       if ("redirectUrl" in res && res.redirectUrl) { window.location.href = res.redirectUrl; return; }
       if ("paymentError" in res && res.paymentError) toast.error(res.paymentError);

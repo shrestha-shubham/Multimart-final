@@ -1,13 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { CheckCircle2, Clock, Loader2, XCircle } from "lucide-react";
 import { RequireRole } from "@/components/site/DashboardShell";
 import { supabase } from "@/integrations/supabase/client";
 import { formatNPR } from "@/data/catalog";
 import { PAYMENT_LABEL, type PaymentMethod } from "@/lib/checkout";
-import { verifyPayment } from "@/lib/orders.functions";
+import { retryEsewaPayment, verifyPayment } from "@/lib/orders.functions";
+import { submitEsewaPayment } from "@/lib/payment-form";
 import { requireRole } from "@/lib/route-guards";
 
 export const Route = createFileRoute("/_authenticated/orders/$orderId")({
@@ -36,8 +38,10 @@ function OrderPage() {
   const { orderId } = Route.useParams();
   const { payment, pidx } = Route.useSearch();
   const verify = useServerFn(verifyPayment);
+  const retry = useServerFn(retryEsewaPayment);
   const qc = useQueryClient();
   const tried = useRef(false);
+  const [retrying, setRetrying] = useState(false);
   const q = useQuery({
     queryKey: ["order", orderId],
     queryFn: async () => {
@@ -50,7 +54,7 @@ function OrderPage() {
   const online = o && (o.payment_method === "esewa" || o.payment_method === "khalti");
   const v = useQuery({
     queryKey: ["verify", orderId],
-    enabled: !!online && o?.payment_status === "pending" && payment !== "failed",
+    enabled: !!online && (o?.payment_status === "pending" || o?.payment_status === "failed"),
     queryFn: () => verify({ data: { orderId, pidx } }),
   });
   useEffect(() => {
@@ -61,18 +65,50 @@ function OrderPage() {
   if (!o) return <div className="mx-auto max-w-md px-4 py-20 text-center"><h1 className="font-display text-xl font-semibold">Order not found</h1><Link to="/account" className="mt-4 inline-block underline">My account</Link></div>;
 
   const paid = o.payment_status === "paid";
+  const failed = !paid && (payment === "failed" || o.payment_status === "failed");
   const status = paid ? { icon: CheckCircle2, cls: "text-success", text: "Payment received" }
     : o.payment_status === "cod" ? { icon: CheckCircle2, cls: "text-success", text: "Order placed — pay on delivery" }
-    : payment === "failed" || o.payment_status === "failed" ? { icon: XCircle, cls: "text-destructive", text: "Payment not completed" }
+    : o.payment_status === "refunded" ? { icon: CheckCircle2, cls: "text-accent", text: "Payment refunded" }
+    : failed ? { icon: XCircle, cls: "text-destructive", text: "Payment not completed" }
     : v.isFetching ? { icon: Loader2, cls: "animate-spin text-muted-foreground", text: "Checking your payment…" }
     : { icon: Clock, cls: "text-accent", text: o.payment_method === "bank" ? "Awaiting your bank transfer" : "Payment pending" };
   const Icon = status.icon;
+  const retryPayment = async () => {
+    setRetrying(true);
+    try {
+      const result = await retry({ data: { orderId } });
+      if (result.alreadyPaid) {
+        await qc.invalidateQueries({ queryKey: ["order", orderId] });
+        setRetrying(false);
+        return;
+      }
+      submitEsewaPayment(result.esewa);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't retry the eSewa payment.");
+      await qc.invalidateQueries({ queryKey: ["order", orderId] });
+      setRetrying(false);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <div className="rounded-xl border border-border bg-card p-6">
         <div className="flex items-center gap-3"><Icon className={`h-7 w-7 ${status.cls}`} /><h1 className="font-display text-xl font-semibold">{status.text}</h1></div>
         <p className="mt-1 text-sm text-muted-foreground">Order {o.order_number} · {new Date(o.created_at).toLocaleString("en-NP")}</p>
+        {paid && <div className="mt-4 rounded-lg bg-success/10 p-4 text-sm">
+          <p className="font-medium">Payment successful</p>
+          <p className="mt-1">Amount paid: {formatNPR(o.total)}</p>
+          {o.payment_ref && <p>Transaction reference: {o.payment_ref}</p>}
+          <a href="#order-details" className="mt-2 inline-block underline">View order details</a>
+        </div>}
+        {failed && <div className="mt-4 rounded-lg bg-destructive/10 p-4 text-sm">
+          <p className="font-medium">The payment was cancelled or could not be completed.</p>
+          {o.payment_method === "esewa" && (o.payment_status === "pending" || o.payment_status === "failed") && <button type="button" disabled={retrying} onClick={() => void retryPayment()} className="mt-2 underline disabled:opacity-60">
+            {retrying ? "Preparing eSewa…" : "Retry eSewa payment"}
+          </button>}
+          {o.payment_method === "esewa" && <button type="button" onClick={() => v.refetch()} className="ml-4 mt-2 underline">Recheck payment</button>}
+          <Link to="/checkout" className="ml-4 mt-2 inline-block underline">Return to checkout</Link>
+        </div>}
         {o.payment_method === "bank" && !paid && (
           <div className="mt-4 rounded-lg bg-secondary p-4 text-sm">
             <p className="font-medium">Transfer {formatNPR(o.total)} to:</p>
@@ -80,12 +116,15 @@ function OrderPage() {
             <p className="mt-1 text-muted-foreground">Use <strong>{o.order_number}</strong> as the remarks. We'll confirm once the transfer arrives.</p>
           </div>
         )}
-        {online && !paid && !v.isFetching && (
-          <p className="mt-4 text-sm text-muted-foreground">If you were charged, it can take a moment to confirm. <button className="underline" onClick={() => v.refetch()}>Check again</button></p>
+        {online && !paid && !failed && (
+          <p className="mt-4 text-sm text-muted-foreground">
+            {v.error ? "We couldn't confirm your payment right now. If you were charged, try checking again." : "Payment is awaiting secure verification. If you were charged, it can take a moment to confirm."}
+            {" "}<button className="underline" onClick={() => v.refetch()}>Check again</button>
+          </p>
         )}
       </div>
       <div className="mt-6 grid gap-6 sm:grid-cols-2">
-        <section className="rounded-xl border border-border bg-card p-5 text-sm">
+        <section id="order-details" className="rounded-xl border border-border bg-card p-5 text-sm">
           <h2 className="font-semibold">Delivery</h2>
           <p className="mt-2">{o.full_name} · {o.phone}</p>
           <p className="text-muted-foreground">{o.street}, Ward {o.ward}, {o.municipality}, {o.district}, {o.province}{o.landmark ? ` (${o.landmark})` : ""}</p>

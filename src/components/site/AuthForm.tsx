@@ -5,7 +5,7 @@ import { Eye, EyeOff, Mail, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import type { LoginRole, Role } from "@/data/types";
 import { useApp } from "@/lib/store-context";
-import { accountRoleError, authErrorMessage, clearPendingGoogleRole, getAccount, googleOAuthRedirectUri, homeFor, readPendingGoogleRole, setPendingGoogleRole } from "@/lib/account-auth";
+import { accountRoleError, authErrorMessage, clearPendingGoogleRole, getAccount, googleOAuthRedirectUri, homeFor, readPendingGoogleRole, setPendingGoogleRole, usesLovableOAuthBroker } from "@/lib/account-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
@@ -82,10 +82,18 @@ export function AuthForm({ mode, initialRole = "customer" }: { mode: "login" | "
   const social = async (provider: "google") => {
     setBusy(true); setFailure(""); setPendingGoogleRole(role);
     try {
-      const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: googleOAuthRedirectUri() });
-      if (result.error) throw result.error;
-      if (result.redirected) return;
-      await refreshUser();
+      if (usesLovableOAuthBroker(window.location.hostname)) {
+        const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: googleOAuthRedirectUri() });
+        if (result.error) throw result.error;
+        if (result.redirected) return;
+        await refreshUser();
+      } else {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider,
+          options: { redirectTo: googleOAuthRedirectUri() },
+        });
+        if (error) throw error;
+      }
     } catch (error) { clearPendingGoogleRole(); setFailure(authErrorMessage(error)); } finally { setBusy(false); }
   };
 

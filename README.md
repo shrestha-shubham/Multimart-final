@@ -259,3 +259,38 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+### Google OAuth in local development
+
+Lovable Preview continues to use its OAuth broker. Other hosts, including local
+development, use Supabase Auth directly. Enable Google under Supabase Auth
+providers and add the exact origin printed by `npm run dev` to the Supabase Auth
+redirect URL allowlist. If you use a LAN address instead of `localhost`, allow
+that origin too. In Google Cloud, the authorized redirect URI must be your
+Supabase project's Auth callback URL (`https://<project-ref>.supabase.co/auth/v1/callback`).
+
+### eSewa sandbox payments
+
+Copy `.env.example` values into the server's local environment (for example,
+`.env.local`) or deployment secret manager. Set `ESEWA_MERCHANT_CODE` and
+`ESEWA_SECRET_KEY` to the sandbox values from the [official eSewa ePay v2
+documentation](https://developer.esewa.com.np/pages/Epay), and set
+`ESEWA_ENVIRONMENT=sandbox`. Never prefix these secrets with `VITE_` or expose
+them to the browser. Use the production merchant credentials and
+`ESEWA_ENVIRONMENT=production` only after eSewa enables your live merchant.
+
+Apply `drizzle/migrations/0009_esewa_payment.sql` to the connected Supabase
+Postgres database before deploying this version. Existing order RLS keeps
+payment details readable only by the order owner; payment writes are performed
+by authenticated server handlers using the service role key.
+
+Checkout calculates the amount from server-side catalog prices, stores a
+pending order and UUID, and signs the ePay form on the server. After returning
+from eSewa, the order page checks the transaction UUID, merchant code, amount,
+and completion status using eSewa's server-side status API. A browser redirect
+or query parameter alone never marks an order paid. Sandbox environments must
+allow outbound HTTPS to eSewa's sandbox endpoints and configure the app's
+public URL so eSewa can return to the order page. Run `npm test -- esewa.test.ts`
+for local signature, response-validation, and API failure tests; complete an
+end-to-end payment using the sandbox merchant/account details from eSewa's
+documentation.

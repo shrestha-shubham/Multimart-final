@@ -11,23 +11,7 @@ const placeSchema = z.object({
   items: z.array(z.object({ productId: z.string().max(40), quantity: z.number().int() })).max(50),
 });
 
-// eSewa publishes these test credentials; set ESEWA_* secrets to go live.
-const esewa = () => {
-  const live = process.env["ESEWA_ENV"] === "live";
-  return {
-    productCode: process.env["ESEWA_PRODUCT_CODE"] || "EPAYTEST",
-    secret: process.env["ESEWA_SECRET_KEY"] || "8gBm/:&EnhH.1/q",
-    formUrl: live ? "https://epay.esewa.com.np/api/epay/main/v2/form" : "https://rc-epay.esewa.com.np/api/epay/main/v2/form",
-    statusUrl: live ? "https://epay.esewa.com.np/api/epay/transaction/status/" : "https://rc.esewa.com.np/api/epay/transaction/status/",
-  };
-};
 const khaltiBase = () => (process.env["KHALTI_ENV"] === "live" ? "https://khalti.com/api/v2" : "https://dev.khalti.com/api/v2");
-
-async function hmacBase64(secret: string, message: string) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
-  return btoa(String.fromCharCode(...sig));
-}
 
 export const placeOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -48,11 +32,17 @@ export const placeOrder = createServerFn({ method: "POST" })
 
     const origin = new URL(getRequest().url).origin;
     const orderNumber = `MM-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 900 + 100)}`;
+    const transactionUuid = data.method === "esewa" ? crypto.randomUUID() : null;
+    if (data.method === "esewa") {
+      const { getEsewaConfig } = await import("@/lib/esewa.server");
+      getEsewaConfig();
+    }
     const a = data.address;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: order, error } = await supabaseAdmin.from("orders").insert({
       order_number: orderNumber, user_id: context.userId, payment_method: data.method,
       payment_status: data.method === "cod" ? "cod" : "pending",
+      payment_uuid: transactionUuid,
       full_name: a.fullName, phone: a.phone, email: a.email, province: a.province, district: a.district,
       municipality: a.municipality, ward: a.ward, street: a.street, landmark: a.landmark || null,
       subtotal: priced.subtotal, delivery_fee: priced.delivery, total: priced.total,
@@ -68,18 +58,18 @@ export const placeOrder = createServerFn({ method: "POST" })
     const { notifyStoreOwners } = await import("@/lib/notify.server");
     await notifyStoreOwners(supabaseAdmin, order.id, "new_order");
 
-    const returnUrl = `${origin}/orders/${order.id}`;
     if (data.method === "esewa") {
-      const e = esewa();
-      const total = String(priced.total);
-      const fields: Record<string, string> = {
-        amount: total, tax_amount: "0", total_amount: total, transaction_uuid: orderNumber, product_code: e.productCode,
-        product_service_charge: "0", product_delivery_charge: "0", success_url: returnUrl, failure_url: `${returnUrl}?payment=failed`,
-        signed_field_names: "total_amount,transaction_uuid,product_code",
-      };
-      fields["signature"] = await hmacBase64(e.secret, `total_amount=${total},transaction_uuid=${orderNumber},product_code=${e.productCode}`);
-      return { orderId: order.id, esewa: { url: e.formUrl, fields } };
+      if (!transactionUuid) throw new Error("The eSewa transaction could not be created.");
+      const { createEsewaForm, getEsewaConfig } = await import("@/lib/esewa.server");
+      const esewaPayment = await createEsewaForm(getEsewaConfig(), {
+        amount: priced.total,
+        transactionUuid,
+        successUrl: `${origin}/orders/${order.id}`,
+        failureUrl: `${origin}/orders/${order.id}?payment=failed`,
+      });
+      return { orderId: order.id, esewa: esewaPayment };
     }
+    const returnUrl = `${origin}/orders/${order.id}`;
     if (data.method === "khalti") {
       const res = await fetch(`${khaltiBase()}/epayment/initiate/`, {
         method: "POST",
@@ -102,15 +92,42 @@ export const verifyPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ orderId: z.string().uuid(), pidx: z.string().max(100).optional() }).parse(input))
   .handler(async ({ data, context }) => {
-    const { data: order } = await context.supabase.from("orders").select("id, order_number, payment_method, payment_status, payment_ref, total").eq("id", data.orderId).single();
+    const { data: order, error: orderError } = await context.supabase.from("orders").select("id, order_number, payment_method, payment_status, payment_ref, payment_uuid, total").eq("id", data.orderId).single();
+    if (orderError) throw new Error("Order not found or you don't have access to it.");
     if (!order) throw new Error("Order not found.");
-    if (order.payment_status !== "pending") return { status: order.payment_status };
+    if (order.payment_status !== "pending" && !(order.payment_method === "esewa" && order.payment_status === "failed")) {
+      return { status: order.payment_status };
+    }
     let paid = false; let ref: string | null = order.payment_ref;
     if (order.payment_method === "esewa") {
-      const e = esewa();
-      const res = await fetch(`${e.statusUrl}?product_code=${encodeURIComponent(e.productCode)}&total_amount=${order.total}&transaction_uuid=${encodeURIComponent(order.order_number)}`);
-      const body = (await res.json().catch(() => ({}))) as { status?: string; ref_id?: string };
-      paid = body.status === "COMPLETE"; if (paid) ref = body.ref_id ?? ref;
+      if (!order.payment_uuid) throw new Error("The eSewa transaction is missing its server-side reference.");
+      const { assertEsewaCompletion, checkEsewaStatus, getEsewaConfig } = await import("@/lib/esewa.server");
+      const config = getEsewaConfig();
+      const body = await checkEsewaStatus(config, { amount: order.total, transactionUuid: order.payment_uuid });
+      const verifiedReference = assertEsewaCompletion(body, {
+        amount: order.total,
+        transactionUuid: order.payment_uuid,
+        merchantCode: config.merchantCode,
+      });
+      if (body.status === "COMPLETE") {
+        ref = verifiedReference ?? ref;
+        paid = true;
+      } else if (body.status === "NOT_FOUND" || body.status === "FAILED" || body.status === "CANCELED" || body.status === "CANCELLED") {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data: updated, error: updateError } = await supabaseAdmin.from("orders")
+          .update({ payment_status: "failed", payment_updated_at: new Date().toISOString() })
+          .eq("id", order.id).eq("payment_status", "pending").select("id");
+        if (updateError) throw new Error("eSewa reported a failed payment, but the order could not be updated.");
+        if (!updated?.length) {
+          const { data: latest, error: readError } = await context.supabase.from("orders")
+            .select("payment_status").eq("id", order.id).single();
+          if (readError || !latest) throw new Error("We couldn't confirm the latest payment status.");
+          return { status: latest.payment_status };
+        }
+        return { status: "failed" };
+      } else {
+        return { status: order.payment_status };
+      }
     } else if (order.payment_method === "khalti") {
       const key = process.env["KHALTI_SECRET_KEY"]; const pidx = order.payment_ref;
       if (!key || !pidx || (data.pidx && data.pidx !== pidx)) return { status: "pending" };
@@ -120,7 +137,82 @@ export const verifyPayment = createServerFn({ method: "POST" })
     } else return { status: order.payment_status };
     if (!paid) return { status: "pending" };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: updated } = await supabaseAdmin.from("orders").update({ payment_status: "paid", payment_ref: ref }).eq("id", order.id).eq("payment_status", "pending").select("id");
+    const { data: updated, error: updateError } = await supabaseAdmin.from("orders")
+      .update({ payment_status: "paid", payment_ref: ref, payment_verified_at: new Date().toISOString(), payment_updated_at: new Date().toISOString() })
+      .eq("id", order.id).in("payment_status", ["pending", "failed"]).select("id");
+    if (updateError) throw new Error("Payment was verified but the order could not be updated. Please check again.");
     if (updated?.length) { const { notifyStoreOwners } = await import("@/lib/notify.server"); await notifyStoreOwners(supabaseAdmin, order.id, "payment_paid"); }
-    return { status: "paid" };
+    if (updated?.length) return { status: "paid" };
+    const { data: latest, error: readError } = await context.supabase.from("orders")
+      .select("payment_status").eq("id", order.id).single();
+    if (readError || !latest) throw new Error("We couldn't confirm the latest payment status.");
+    return { status: latest.payment_status };
+  });
+
+export const retryEsewaPayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ orderId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: order, error } = await context.supabase.from("orders")
+      .select("id, payment_method, payment_status, payment_uuid, total")
+      .eq("id", data.orderId)
+      .single();
+    if (error || !order) throw new Error("Order not found or you don't have access to it.");
+    if (order.payment_method !== "esewa" || (order.payment_status !== "pending" && order.payment_status !== "failed") || !order.payment_uuid) {
+      throw new Error("This order is not eligible for an eSewa payment retry.");
+    }
+
+    const { assertEsewaCompletion, checkEsewaStatus, createEsewaForm, getEsewaConfig } = await import("@/lib/esewa.server");
+    const config = getEsewaConfig();
+    const status = await checkEsewaStatus(config, { amount: order.total, transactionUuid: order.payment_uuid });
+    const verifiedReference = assertEsewaCompletion(status, {
+      amount: order.total,
+      transactionUuid: order.payment_uuid,
+      merchantCode: config.merchantCode,
+    });
+    const retryableStatus = ["PENDING", "NOT_FOUND", "FAILED", "CANCELED", "CANCELLED"].includes(String(status.status));
+    if (status.status !== "COMPLETE" && !retryableStatus) {
+      throw new Error("eSewa has not confirmed a retryable payment status for this order.");
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (status.status === "COMPLETE") {
+      const { data: updated, error: settleError } = await supabaseAdmin.from("orders")
+        .update({
+          payment_status: "paid",
+          payment_ref: verifiedReference,
+          payment_verified_at: new Date().toISOString(),
+          payment_updated_at: new Date().toISOString(),
+        })
+        .eq("id", order.id)
+        .in("payment_status", ["pending", "failed"])
+        .select("id");
+      if (settleError) throw new Error("Payment was verified but the order could not be updated.");
+      if (updated?.length) {
+        const { notifyStoreOwners } = await import("@/lib/notify.server");
+        await notifyStoreOwners(supabaseAdmin, order.id, "payment_paid");
+      } else {
+        const { data: latest, error: readError } = await context.supabase.from("orders")
+          .select("payment_status").eq("id", order.id).single();
+        if (readError || latest?.payment_status !== "paid") {
+          throw new Error("The order payment status changed. Refresh the order before retrying.");
+        }
+      }
+      return { orderId: order.id, alreadyPaid: true as const };
+    }
+
+    const origin = new URL(getRequest().url).origin;
+    const form = await createEsewaForm(config, {
+      amount: order.total,
+      transactionUuid: order.payment_uuid,
+      successUrl: `${origin}/orders/${data.orderId}`,
+      failureUrl: `${origin}/orders/${data.orderId}?payment=failed`,
+    });
+    const { data: updated, error: updateError } = await supabaseAdmin.from("orders")
+      .update({ payment_status: "pending", payment_updated_at: new Date().toISOString() })
+      .eq("id", order.id)
+      .in("payment_status", ["pending", "failed"])
+      .select("id");
+    if (updateError) throw new Error("We couldn't prepare the payment retry. Please try again.");
+    if (!updated?.length) throw new Error("The order payment status changed. Refresh the order before retrying.");
+    return { orderId: order.id, esewa: form };
   });

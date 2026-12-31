@@ -77,7 +77,7 @@ function OrderHistory() {
       return data;
     },
   });
-  const label = (s: string) => (s === "paid" ? "Paid" : s === "cod" ? "Pay on delivery" : s === "failed" ? "Payment failed" : "Payment pending");
+  const label = (s: string) => (s === "paid" ? "Paid" : s === "cod" ? "Pay on delivery" : s === "failed" ? "Payment failed" : s === "refunded" ? "Refunded" : "Payment pending");
   return (
     <Card>
       <h2 className="font-semibold">Order history</h2>

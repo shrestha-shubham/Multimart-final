@@ -12,6 +12,18 @@ export function googleOAuthRedirectUri() {
   return window.location.origin;
 }
 
+const LOVABLE_PREVIEW_HOSTS = [
+  "lovableproject.com",
+  "lovableproject-dev.com",
+  "lovable.app",
+  "gpt-eng.com",
+  "gptengineer.run",
+];
+
+export function usesLovableOAuthBroker(hostname: string): boolean {
+  return LOVABLE_PREVIEW_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`));
+}
+
 const GOOGLE_ROLE_KEY = "mm_google_role";
 
 /** The selected login type survives the full-page Google redirect. */

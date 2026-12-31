@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { getUser: mocks.getUser }, from: mocks.from } }));
-import { accountRoleError, clearPendingGoogleRole, getAccount, googleOAuthRedirectUri, homeFor, readPendingGoogleRole, saveProfile, setPendingGoogleRole } from "@/lib/account-auth";
+import { accountRoleError, clearPendingGoogleRole, getAccount, googleOAuthRedirectUri, homeFor, readPendingGoogleRole, saveProfile, setPendingGoogleRole, usesLovableOAuthBroker } from "@/lib/account-auth";
 import { requireRole } from "@/lib/route-guards";
 
 /** Serves one row per table: a missing key means "no row", "error" makes the read fail. */
@@ -114,5 +114,10 @@ describe("Customer, seller and admin login selection", () => {
   });
   it("returns Google sign-in to the allowed site root rather than a local /auth path", () => {
     expect(googleOAuthRedirectUri()).toBe(window.location.origin);
+  });
+  it("uses the Lovable OAuth broker only on Lovable preview hosts", () => {
+    expect(usesLovableOAuthBroker("project--123.lovable.app")).toBe(true);
+    expect(usesLovableOAuthBroker("localhost")).toBe(false);
+    expect(usesLovableOAuthBroker("192.168.56.1")).toBe(false);
   });
 });

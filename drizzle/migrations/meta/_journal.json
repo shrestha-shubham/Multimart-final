@@ -64,6 +64,13 @@
       "when": 1798275178995,
       "tag": "0008_free_delivery_mapping",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798761600000,
+      "tag": "0009_esewa_payment",
+      "breakpoints": true
     }
   ]
 }
