@@ -5,7 +5,7 @@ import { Eye, EyeOff, Mail, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import type { LoginRole, Role } from "@/data/types";
 import { useApp } from "@/lib/store-context";
-import { accountRoleError, authErrorMessage, clearPendingGoogleRole, getAccount, googleOAuthRedirectUri, homeFor, readPendingGoogleRole, setPendingGoogleRole, usesLovableOAuthBroker } from "@/lib/account-auth";
+import { accountRoleError, authErrorMessage, clearPendingGoogleRole, getAccount, googleOAuthRedirectUri, homeFor, readPendingGoogleRole, setPendingGoogleRole } from "@/lib/account-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,7 @@ export function AuthForm({ mode, initialRole = "customer" }: { mode: "login" | "
   const [confirmation, setConfirmation] = useState(false);
   const [forgot, setForgot] = useState(false);
   const [sent, setSent] = useState(false);
-  const { user, authLoading, refreshUser } = useApp();
+  const { user, authLoading, authError, refreshUser } = useApp();
   const navigate = useNavigate();
   useEffect(() => { if (!busy && !authLoading && user && !readPendingGoogleRole()) void navigate({ to: homeFor(user.role, user.isAdmin), replace: true }); }, [user, authLoading, busy, navigate]);
 
@@ -82,18 +82,11 @@ export function AuthForm({ mode, initialRole = "customer" }: { mode: "login" | "
   const social = async (provider: "google") => {
     setBusy(true); setFailure(""); setPendingGoogleRole(role);
     try {
-      if (usesLovableOAuthBroker(window.location.hostname)) {
-        const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: googleOAuthRedirectUri() });
-        if (result.error) throw result.error;
-        if (result.redirected) return;
-        await refreshUser();
-      } else {
-        const { error } = await supabase.auth.signInWithOAuth({
-          provider,
-          options: { redirectTo: googleOAuthRedirectUri() },
-        });
-        if (error) throw error;
-      }
+      const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: googleOAuthRedirectUri() });
+      if (result.error) throw result.error;
+      if (result.redirected) return;
+      const account = await refreshUser();
+      if (!account) throw new Error("Google sign-in could not be completed. Please try again.");
     } catch (error) { clearPendingGoogleRole(); setFailure(authErrorMessage(error)); } finally { setBusy(false); }
   };
 
@@ -114,7 +107,7 @@ export function AuthForm({ mode, initialRole = "customer" }: { mode: "login" | "
     <Logo />
     <h1 className="mt-6 font-display text-2xl font-semibold">{confirmation ? "Check your email" : sent ? "Reset email sent" : forgot ? "Reset your password" : mode === "login" ? "Log in to your account" : "Create your account"}</h1>
     <p className="mt-1 text-sm text-muted-foreground">{confirmation ? `We sent a confirmation link to ${email}. Confirm your email, then log in.` : sent ? `If an account exists for ${email}, you'll receive a password reset link.` : forgot ? "Enter the email linked to your account." : mode === "login" ? "Welcome back to MultiMart." : "Join as a shopper or open your own store."}</p>
-    {failure && <p role="alert" className="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{failure}</p>}
+    {(failure || authError) && <p role="alert" className="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{failure || authError}</p>}
     {confirmation || sent ? <div className="mt-5 space-y-3"><Mail className="h-8 w-8 text-primary" />{confirmation && <Button type="button" variant="outline" disabled={busy} onClick={resend} className="w-full">Resend confirmation</Button>}<Button asChild className="w-full"><Link to="/login">Back to log in</Link></Button></div> : <>
       {!forgot && <div className={`mt-5 grid ${mode === "login" ? "grid-cols-3" : "grid-cols-2"} gap-1 rounded-lg bg-secondary p-1`} role="radiogroup" aria-label="Account type">{loginRoles.map(r => <Button variant="ghost" key={r} type="button" role="radio" aria-checked={role === r} disabled={busy} onClick={() => { setRole(r); setFailure(""); }} className={`capitalize ${role === r ? "bg-card shadow-sm" : "text-muted-foreground"}`}>{r}</Button>)}</div>}
       {showGoogle && <div className="mt-5 space-y-3"><Button type="button" variant="outline" disabled={busy} onClick={() => social("google")} className="h-11 w-full gap-2.5 border-[#747775] bg-[#FFFFFF] px-3 text-sm font-medium text-[#1F1F1F] hover:bg-[#F2F2F2] hover:text-[#1F1F1F]"><GoogleIcon />{mode === "register" ? "Sign up with Google" : "Continue with Google"}</Button></div>}

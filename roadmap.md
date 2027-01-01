@@ -1,4 +1,8 @@
 # Login repair
+- [x] Repair Google session validation against the current Cloud connection; use managed Google sign-in on every host and show verification errors.
+
+Google repair verification: 79 offline tests passed; browser checked the authenticated Google-return state, current Cloud identity validation, admin dashboard access and persistence after reload. The external Google account-selection round trip was not exercised.
+
 - [x] Connect real sign-in, registration and saved user profiles.
 - [x] Replace demo sessions, secure customer/seller access, and support sign-out.
 - [x] Add password recovery and verify real customer/seller registration, login, profile persistence, and sign-out.

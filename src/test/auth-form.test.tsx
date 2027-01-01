@@ -33,18 +33,30 @@ describe("Google sign-in", () => {
   });
   afterEach(cleanup);
 
-  it("uses Supabase OAuth locally and retains the selected role for the return", async () => {
+  it("uses managed Google OAuth locally and retains the selected role for the return", async () => {
     render(<AuthForm mode="login" />);
 
     fireEvent.click(screen.getByRole("button", { name: /continue with google/i }));
 
     await waitFor(() =>
-      expect(mocks.supabaseOAuth).toHaveBeenCalledWith({
-        provider: "google",
-        options: { redirectTo: window.location.origin },
-      }),
+      expect(mocks.lovableOAuth).toHaveBeenCalledWith("google", { redirect_uri: window.location.origin }),
     );
-    expect(mocks.lovableOAuth).not.toHaveBeenCalled();
+    expect(mocks.supabaseOAuth).not.toHaveBeenCalled();
     expect(readPendingGoogleRole()).toBe("customer");
+  });
+  it("reports a missing session instead of silently returning to login", async () => {
+    mocks.lovableOAuth.mockResolvedValue({ error: null, redirected: false });
+    mocks.refreshUser.mockResolvedValue(null);
+    render(<AuthForm mode="login" />);
+    fireEvent.click(screen.getByRole("button", { name: /continue with google/i }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Google sign-in could not be completed"));
+    expect(readPendingGoogleRole()).toBeNull();
+  });
+  it("shows session verification errors after Google returns", async () => {
+    mocks.lovableOAuth.mockResolvedValue({ error: null, redirected: false });
+    mocks.refreshUser.mockRejectedValue(new Error("invalid JWT: unrecognized JWT kid"));
+    render(<AuthForm mode="login" />);
+    fireEvent.click(screen.getByRole("button", { name: /continue with google/i }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Please reload the page and sign in again"));
   });
 });

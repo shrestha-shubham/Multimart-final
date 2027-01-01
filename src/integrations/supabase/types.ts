@@ -170,6 +170,9 @@ export type Database = {
           payment_method: string
           payment_ref: string | null
           payment_status: string
+          payment_updated_at: string
+          payment_uuid: string | null
+          payment_verified_at: string | null
           phone: string
           province: string
           status: string
@@ -199,6 +202,9 @@ export type Database = {
           payment_method: string
           payment_ref?: string | null
           payment_status?: string
+          payment_updated_at?: string
+          payment_uuid?: string | null
+          payment_verified_at?: string | null
           phone: string
           province: string
           status?: string
@@ -227,6 +233,9 @@ export type Database = {
           payment_method?: string
           payment_ref?: string | null
           payment_status?: string
+          payment_updated_at?: string
+          payment_uuid?: string | null
+          payment_verified_at?: string | null
           phone?: string
           province?: string
           status?: string

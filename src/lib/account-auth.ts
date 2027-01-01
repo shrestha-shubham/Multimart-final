@@ -12,18 +12,6 @@ export function googleOAuthRedirectUri() {
   return window.location.origin;
 }
 
-const LOVABLE_PREVIEW_HOSTS = [
-  "lovableproject.com",
-  "lovableproject-dev.com",
-  "lovable.app",
-  "gpt-eng.com",
-  "gptengineer.run",
-];
-
-export function usesLovableOAuthBroker(hostname: string): boolean {
-  return LOVABLE_PREVIEW_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`));
-}
-
 const GOOGLE_ROLE_KEY = "mm_google_role";
 
 /** The selected login type survives the full-page Google redirect. */
@@ -53,7 +41,7 @@ export function accountRoleError(account: SessionUser, selected: LoginRole): str
 export async function getAccount(): Promise<SessionUser | null> {
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) {
-    if (error && error.name !== "AuthSessionMissingError" && error.status !== 401 && error.status !== 403) throw error;
+    if (error && error.name !== "AuthSessionMissingError") throw error;
     return null;
   }
   const [profile, accountType, owner, adminRow] = await Promise.all([
@@ -96,6 +84,7 @@ export function authErrorMessage(error: unknown) {
   if (/email not confirmed/i.test(message)) return "Confirm your email before logging in. Check your inbox or resend the confirmation below.";
   if (/rate limit|too many requests|security purposes/i.test(message)) return "Please wait a moment before trying again.";
   if (/already registered/i.test(message)) return "This email already has an account. Please log in instead.";
+  if (/invalid JWT|unrecognized JWT kid|bad_jwt/i.test(message)) return "Your sign-in session could not be verified. Please reload the page and sign in again.";
   if (/fetch|network/i.test(message)) return "Unable to connect. Check your internet connection and try again.";
   return message;
 }
