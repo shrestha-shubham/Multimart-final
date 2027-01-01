@@ -9,6 +9,12 @@ Google repair verification: 79 offline tests passed; browser checked the authent
 
 Verification limits: social-provider round trips and delivery/completion of emailed password-reset links were not exercised; recovery entry and invalid-link handling were checked.
 
+# eSewa test setup
+- [x] Configure official eSewa test credentials securely and select the test environment.
+- [x] Verify the configured payment helper generates an eSewa test form without submitting a payment.
+
+Verification limit: the checkout-to-eSewa browser round trip and payment completion were not exercised.
+
 # Admin navigation
 - [x] Show the /admin link in the top menu and mobile menu only for admin accounts, read through the protected admin table.
 - [x] Verify as admin (link opens the store-links page) and as a signed-out visitor and a signed-in customer (link absent, /admin bounces away).
